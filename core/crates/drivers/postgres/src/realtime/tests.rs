@@ -147,6 +147,7 @@ async fn table_changes_and_broadcasts_are_rows_once_every_topic_is_taken() {
     let outcome = listen(
         &format!("http://127.0.0.1:{port}"),
         &Secret::new("anon-key"),
+        None,
         &topics,
         &heard,
         &options(),
@@ -198,6 +199,7 @@ async fn a_refused_join_or_subscription_fails_with_the_servers_reason() {
     let error = listen(
         &format!("http://127.0.0.1:{port}"),
         &Secret::new("k"),
+        None,
         &topics,
         &Heard::default(),
         &options(),
@@ -214,6 +216,7 @@ async fn a_refused_join_or_subscription_fails_with_the_servers_reason() {
     let error = listen(
         &format!("http://127.0.0.1:{port}"),
         &Secret::new("k"),
+        None,
         &topics,
         &Heard::default(),
         &options(),
@@ -235,7 +238,7 @@ async fn a_stop_ends_the_listening_and_a_closed_socket_is_lost() {
     };
     let url = format!("http://127.0.0.1:{port}");
     let key = Secret::new("k");
-    let listening = listen(&url, &key, &topics, &heard, &call);
+    let listening = listen(&url, &key, None, &topics, &heard, &call);
     let (outcome, ()) = tokio::join!(listening, async {
         // Once the set has begun, the user presses Stop.
         while heard.columns.lock().unwrap().is_empty() {
@@ -252,6 +255,7 @@ async fn a_stop_ends_the_listening_and_a_closed_socket_is_lost() {
     let error = listen(
         &format!("http://127.0.0.1:{port}"),
         &Secret::new("k"),
+        None,
         &topics,
         &Heard::default(),
         &options(),
@@ -307,4 +311,30 @@ fn a_supabase_host_or_pooler_user_names_the_project_and_nothing_else_does() {
             .code,
         ErrorCode::ConfigInvalid
     );
+}
+
+#[tokio::test]
+async fn a_dial_address_carries_the_link_while_the_url_still_names_the_project() {
+    let (port, joins) = server(Script::Events(vec![broadcast("cursor", json!({ "x": 1 }))])).await;
+    let heard = Heard {
+        limit: 1,
+        ..Heard::default()
+    };
+    let topics = topics_of(&[
+        (LiveTopicKind::Table, "public.orders"),
+        (LiveTopicKind::Broadcast, "room1"),
+    ]);
+    // The name resolves nowhere: only the dial address reaches the server.
+    let outcome = listen(
+        &format!("http://project.kemable.invalid:{port}"),
+        &Secret::new("k"),
+        Some(std::net::SocketAddr::from(([127, 0, 0, 1], port))),
+        &topics,
+        &heard,
+        &options(),
+    )
+    .await
+    .unwrap();
+    assert!(outcome.limited);
+    assert_eq!(joins.lock().unwrap()[1]["topic"], "realtime:room1");
 }

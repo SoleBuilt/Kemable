@@ -68,15 +68,17 @@ fn a_config_becomes_an_amqp_uri_with_its_login_and_virtual_host_encoded() {
         "amqp://guest:guest@localhost:5673/%2F?heartbeat=30"
     );
 
-    // Through an SSH tunnel: its local end, and no TLS.
+    // Through an SSH tunnel or a proxy the URI still names the broker, for
+    // TLS; the link opens at the local end (`open`). Changed on purpose:
+    // amqps through a tunnel used to be refused.
     guest.dial = Some(std::net::SocketAddr::from(([127, 0, 0, 1], 41000)));
     assert_eq!(
         uri(&guest).unwrap(),
-        "amqp://guest:guest@127.0.0.1:41000/%2F?heartbeat=30"
+        "amqp://guest:guest@localhost:5673/%2F?heartbeat=30"
     );
     let mut secure = config("mq", None, "a", "b", None, TlsMode::VerifyFull);
     secure.dial = guest.dial;
-    assert_eq!(uri(&secure).unwrap_err().code, ErrorCode::ConfigInvalid);
+    assert_eq!(uri(&secure).unwrap(), "amqps://a:b@mq:5671/%2F?heartbeat=30");
 
     assert_eq!(
         uri(&config(" ", None, "a", "b", None, TlsMode::Disable))
@@ -146,6 +148,25 @@ fn a_message_is_a_row_with_its_body_as_text_or_bytes_and_its_properties_as_json(
     assert_eq!(values[3], Value::Bytes(vec![0xff, 0x00]));
     assert_eq!(values[4], Value::Null, "no property set");
     assert_eq!(values::json(&AMQPValue::Double(f64::NAN)), "null");
+}
+
+#[tokio::test]
+async fn the_link_opens_at_the_dial_address_also_with_tls() {
+    for tls in [TlsMode::Disable, TlsMode::VerifyFull] {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let dial = listener.local_addr().unwrap();
+        // The name resolves nowhere: only the dial address can be reached.
+        let mut through = config("broker.kemable.invalid", None, "guest", "guest", None, tls);
+        through.dial = Some(dial);
+        let connecting = RabbitmqDriver.connect(&through, CallOptions::default().with_timeout(Duration::from_secs(10)));
+        let (outcome, accepted) = tokio::join!(connecting, async {
+            let (socket, _) = listener.accept().await.unwrap();
+            drop(socket);
+        });
+        let () = accepted;
+        // Nothing speaks AMQP there, but the link went to the local end.
+        assert!(outcome.is_err(), "{tls:?}");
+    }
 }
 
 #[tokio::test]

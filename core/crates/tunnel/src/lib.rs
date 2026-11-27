@@ -9,6 +9,10 @@
 //! trusted ([`HostKeys`]). An unknown key fails with `ssh.host_unknown` and
 //! its fingerprint, so the UI can ask; a changed one fails with
 //! `ssh.host_changed` and is never offered.
+//!
+//! [`proxy`] reaches a server through an HTTP proxy the same way: a local
+//! port a driver dials (`docs/decisions/0035-proxies.md`). An SSH server is
+//! itself reached through the proxy when one is given.
 
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
@@ -28,6 +32,8 @@ use tokio_util::sync::CancellationToken;
 /// a load balancer does not drop it, and how many unanswered asks end it.
 const KEEPALIVE: Duration = Duration::from_secs(30);
 const KEEPALIVE_MAX: usize = 3;
+
+pub mod proxy;
 
 /// The known hosts files, and the keys seen for hosts not in them yet.
 pub struct HostKeys {
@@ -141,6 +147,8 @@ pub struct Tunnel {
     to_host: String,
     to_port: u16,
     keys: Arc<HostKeys>,
+    /// The HTTP proxy the SSH server is reached through, if any.
+    proxy: Option<proxy::Proxy>,
 }
 
 impl Tunnel {
@@ -158,7 +166,15 @@ impl Tunnel {
     /// on a new local port: after sleep or a dropped VPN the SSH session
     /// ends, and every link through it with it.
     pub async fn reopen(&self, options: &CallOptions) -> Result<Tunnel, DriverError> {
-        open(&self.ssh, &self.to_host, self.to_port, Arc::clone(&self.keys), options).await
+        open(
+            &self.ssh,
+            &self.to_host,
+            self.to_port,
+            Arc::clone(&self.keys),
+            self.proxy.clone(),
+            options,
+        )
+        .await
     }
 }
 
@@ -173,13 +189,15 @@ fn ssh_error(code: ErrorCode, error: impl std::fmt::Display) -> DriverError {
 }
 
 /// Opens a tunnel through `ssh` to `to_host`:`to_port`, as the SSH server
-/// sees them. Returns once the server is checked, the login accepted and the
-/// local port listening; `options` bounds that, not the tunnel's life.
+/// sees them, reaching the SSH server through `proxy` when one is given.
+/// Returns once the server is checked, the login accepted and the local port
+/// listening; `options` bounds that, not the tunnel's life.
 pub async fn open(
     ssh: &SshTunnel,
     to_host: &str,
     to_port: u16,
     keys: Arc<HostKeys>,
+    proxy: Option<proxy::Proxy>,
     options: &CallOptions,
 ) -> Result<Tunnel, DriverError> {
     if ssh.host.trim().is_empty() || ssh.user.trim().is_empty() {
@@ -219,15 +237,22 @@ pub async fn open(
     });
     let session = options
         .run(async {
-            client::connect(config, (ssh.host.as_str(), ssh.port()), checker)
-                .await
-                .map_err(
-                    |error| match found.lock().unwrap_or_else(PoisonError::into_inner).take() {
-                        Some((Known::No, fingerprint)) => ssh_error(ErrorCode::SshHostUnknown, fingerprint),
-                        Some((Known::Changed, fingerprint)) => ssh_error(ErrorCode::SshHostChanged, fingerprint),
-                        _ => ssh_error(ErrorCode::SshConnect, error),
-                    },
-                )
+            let connected = match &proxy {
+                Some(proxy) => {
+                    let stream = proxy::connect(proxy, &ssh.host, ssh.port())
+                        .await
+                        .map_err(|error| ssh_error(ErrorCode::SshConnect, error))?;
+                    client::connect_stream(config, stream, checker).await
+                }
+                None => client::connect(config, (ssh.host.as_str(), ssh.port()), checker).await,
+            };
+            connected.map_err(
+                |error| match found.lock().unwrap_or_else(PoisonError::into_inner).take() {
+                    Some((Known::No, fingerprint)) => ssh_error(ErrorCode::SshHostUnknown, fingerprint),
+                    Some((Known::Changed, fingerprint)) => ssh_error(ErrorCode::SshHostChanged, fingerprint),
+                    _ => ssh_error(ErrorCode::SshConnect, error),
+                },
+            )
         })
         .await?;
     let session = options.run(sign_in(session, ssh, key)).await?;
@@ -261,6 +286,7 @@ pub async fn open(
         to_host: to_host.to_owned(),
         to_port,
         keys: reopen_keys,
+        proxy,
     })
 }
 

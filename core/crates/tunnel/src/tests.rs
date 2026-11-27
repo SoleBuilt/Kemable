@@ -137,6 +137,7 @@ async fn an_unknown_host_is_refused_until_trusted_then_links_go_through_to_the_d
         "127.0.0.1",
         echo,
         Arc::clone(&keys),
+        None,
         &options(),
     )
     .await
@@ -168,6 +169,7 @@ async fn an_unknown_host_is_refused_until_trusted_then_links_go_through_to_the_d
         "127.0.0.1",
         echo,
         Arc::clone(&keys),
+        None,
         &options(),
     )
     .await
@@ -197,6 +199,7 @@ async fn a_wrong_password_a_refused_forward_and_a_changed_key_each_say_so() {
         "127.0.0.1",
         echo,
         Arc::clone(&keys),
+        None,
         &options(),
     )
     .await;
@@ -207,6 +210,7 @@ async fn a_wrong_password_a_refused_forward_and_a_changed_key_each_say_so() {
         "127.0.0.1",
         echo,
         Arc::clone(&keys),
+        None,
         &options(),
     )
     .await
@@ -220,6 +224,7 @@ async fn a_wrong_password_a_refused_forward_and_a_changed_key_each_say_so() {
         "127.0.0.1",
         echo,
         Arc::clone(&keys),
+        None,
         &options(),
     )
     .await;
@@ -229,6 +234,7 @@ async fn a_wrong_password_a_refused_forward_and_a_changed_key_each_say_so() {
         "127.0.0.1",
         echo,
         Arc::clone(&keys),
+        None,
         &options(),
     )
     .await
@@ -250,6 +256,7 @@ async fn a_wrong_password_a_refused_forward_and_a_changed_key_each_say_so() {
         "127.0.0.1",
         echo,
         Arc::clone(&changed_keys),
+        None,
         &options(),
     )
     .await
@@ -274,7 +281,10 @@ async fn a_key_file_signs_in_and_a_missing_one_is_a_config_error() {
         },
     };
     let keys = Arc::new(HostKeys::with_user_file(known_hosts_file("keys"), None));
-    let error = open(&missing, "127.0.0.1", 5432, keys, &options()).await.err().unwrap();
+    let error = open(&missing, "127.0.0.1", 5432, keys, None, &options())
+        .await
+        .err()
+        .unwrap();
     assert_eq!(error.code, ErrorCode::ConfigInvalid);
 }
 
@@ -289,6 +299,7 @@ async fn a_tunnel_opens_again_on_a_new_port_to_the_same_database() {
         "127.0.0.1",
         echo,
         Arc::clone(&keys),
+        None,
         &options(),
     )
     .await;
@@ -298,6 +309,7 @@ async fn a_tunnel_opens_again_on_a_new_port_to_the_same_database() {
         "127.0.0.1",
         echo,
         Arc::clone(&keys),
+        None,
         &options(),
     )
     .await
@@ -311,4 +323,87 @@ async fn a_tunnel_opens_again_on_a_new_port_to_the_same_database() {
     let mut answer = [0u8; 8];
     link.read_exact(&mut answer).await.unwrap();
     assert_eq!(&answer, b"select 3");
+}
+
+/// A CONNECT proxy that counts the links it carried.
+async fn counting_proxy() -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap().to_string();
+    let carried = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = Arc::clone(&carried);
+    tokio::spawn(async move {
+        while let Ok((mut client, _)) = listener.accept().await {
+            let count = Arc::clone(&count);
+            tokio::spawn(async move {
+                let mut head = Vec::new();
+                let mut byte = [0u8; 1];
+                while !head.ends_with(b"\r\n\r\n") {
+                    if client.read(&mut byte).await.unwrap_or(0) == 0 {
+                        return;
+                    }
+                    head.push(byte[0]);
+                }
+                let head = String::from_utf8(head).unwrap();
+                let target = head.split_whitespace().nth(1).unwrap_or_default().to_owned();
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                client.write_all(b"HTTP/1.1 200 OK\r\n\r\n").await.unwrap();
+                if let Ok(mut server) = TcpStream::connect(target).await {
+                    let _ = tokio::io::copy_bidirectional(&mut client, &mut server).await;
+                }
+            });
+        }
+    });
+    (address, carried)
+}
+
+#[tokio::test]
+async fn the_ssh_server_is_reached_through_the_proxy_also_after_a_reopen() {
+    let (ssh_port, _) = ssh_server(false).await;
+    let echo = echo_server().await;
+    let file = known_hosts_file("proxy");
+    let keys = Arc::new(HostKeys::with_user_file(file, None));
+    keys.trust("127.0.0.1", ssh_port).unwrap_err();
+    let (proxy, carried) = counting_proxy().await;
+    let proxy = Some(super::proxy::Proxy::parse(&proxy).unwrap());
+
+    let unknown = open(
+        &tunnel_to(ssh_port, "secret"),
+        "127.0.0.1",
+        echo,
+        Arc::clone(&keys),
+        proxy.clone(),
+        &options(),
+    )
+    .await
+    .err()
+    .unwrap();
+    assert_eq!(
+        unknown.code,
+        ErrorCode::SshHostUnknown,
+        "the key is checked as without a proxy"
+    );
+    keys.trust("127.0.0.1", ssh_port).unwrap();
+
+    let tunnel = open(
+        &tunnel_to(ssh_port, "secret"),
+        "127.0.0.1",
+        echo,
+        Arc::clone(&keys),
+        proxy,
+        &options(),
+    )
+    .await
+    .unwrap();
+    let again = tunnel.reopen(&options()).await.unwrap();
+    drop(tunnel);
+    let mut link = TcpStream::connect(again.local()).await.unwrap();
+    link.write_all(b"select 4").await.unwrap();
+    let mut answer = [0u8; 8];
+    link.read_exact(&mut answer).await.unwrap();
+    assert_eq!(&answer, b"select 4");
+    assert_eq!(
+        carried.load(std::sync::atomic::Ordering::SeqCst),
+        3,
+        "every SSH session went through the proxy"
+    );
 }

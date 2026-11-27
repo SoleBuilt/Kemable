@@ -36,7 +36,7 @@ use tauri::ipc::{Channel, Response};
 use crate::data::{self, DataFolder};
 use crate::library::Library;
 use crate::run::{self, Run, RunMessage, Statement};
-use crate::state::{AppState, CONNECT_TIMEOUT, OpenServer};
+use crate::state::{AppState, CONNECT_TIMEOUT, OpenServer, Route};
 
 type CommandResult<T> = Result<T, DriverError>;
 
@@ -383,37 +383,45 @@ pub async fn test_connection(
     try_connection(&state.registry, &config).await
 }
 
-/// Opens the SSH tunnel `config` asks for, if any, and points the config at
-/// its local end (`docs/decisions/0024-ssh-tunnels.md`). Whatever is opened
-/// from the config goes through it for as long as the tunnel is kept.
-pub(crate) async fn tunnel_for(
-    state: &AppState,
-    config: &mut ConnectionConfig,
-) -> CommandResult<Option<kemable_tunnel::Tunnel>> {
-    let Some(ssh) = config.ssh.clone() else {
+/// Opens what `config`'s links go through, if anything: the SSH tunnel it
+/// asks for (`docs/decisions/0024-ssh-tunnels.md`), its SSH server reached
+/// through the proxy when one applies, or else a forward through the HTTP
+/// proxy its host takes (`docs/decisions/0035-proxies.md`). The config is
+/// pointed at its local end; whatever is opened from the config goes through
+/// it for as long as it is kept.
+pub(crate) async fn tunnel_for(state: &AppState, config: &mut ConnectionConfig) -> CommandResult<Option<Route>> {
+    let Target::Network { host, port, .. } = &config.target else {
+        if config.ssh.is_some() {
+            return Err(DriverError::config("an SSH tunnel reaches a host and a port"));
+        }
+        // A file, or an HTTP API whose client reads the proxy itself.
         return Ok(None);
     };
-    let Target::Network { host, port, .. } = &config.target else {
-        return Err(DriverError::config("an SSH tunnel reaches a host and a port"));
-    };
-    let port = port
-        .or_else(|| {
+    let host = host.trim().to_owned();
+    let port_or = |through: &str| {
+        port.or_else(|| {
             state
                 .registry
                 .get(&config.engine)
                 .and_then(|driver| driver.info().default_port)
         })
-        .ok_or_else(|| DriverError::config("the port is needed to go through SSH"))?;
-    let tunnel = kemable_tunnel::open(
-        &ssh,
-        host.trim(),
-        port,
-        state.host_keys(),
-        &CallOptions::default().with_timeout(CONNECT_TIMEOUT),
-    )
-    .await?;
-    config.dial = Some(tunnel.local());
-    Ok(Some(tunnel))
+        .ok_or_else(|| DriverError::config(format!("the port is needed to go through {through}")))
+    };
+    let options = CallOptions::default().with_timeout(CONNECT_TIMEOUT);
+    let route = if let Some(ssh) = config.ssh.clone() {
+        let port = port_or("SSH")?;
+        let proxy = state.proxy.for_host(&ssh.host)?;
+        Route::Ssh(Box::new(
+            kemable_tunnel::open(&ssh, &host, port, state.host_keys(), proxy, &options).await?,
+        ))
+    } else if let Some(proxy) = state.proxy.for_host(&host)? {
+        let port = port_or("a proxy")?;
+        Route::Proxy(kemable_tunnel::proxy::forward(proxy, &host, port, &options).await?)
+    } else {
+        return Ok(None);
+    };
+    config.dial = Some(route.local());
+    Ok(Some(route))
 }
 
 /// Trusts the key an SSH server showed when it was unknown, after the user
