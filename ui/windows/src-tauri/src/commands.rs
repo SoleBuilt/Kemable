@@ -390,7 +390,7 @@ pub async fn test_connection(
 /// pointed at its local end; whatever is opened from the config goes through
 /// it for as long as it is kept.
 pub(crate) async fn tunnel_for(state: &AppState, config: &mut ConnectionConfig) -> CommandResult<Option<Route>> {
-    let Target::Network { host, port, .. } = &config.target else {
+    let Target::Network { host, port, tls, .. } = &config.target else {
         if config.ssh.is_some() {
             return Err(DriverError::config("an SSH tunnel reaches a host and a port"));
         }
@@ -398,13 +398,12 @@ pub(crate) async fn tunnel_for(state: &AppState, config: &mut ConnectionConfig) 
         return Ok(None);
     };
     let host = host.trim().to_owned();
+    // The port the driver would dial, which with no port given can depend on TLS (AMQP's 5671).
     let port_or = |through: &str| {
-        port.or_else(|| {
-            state
-                .registry
-                .get(&config.engine)
-                .and_then(|driver| driver.info().default_port)
-        })
+        match state.registry.get(&config.engine) {
+            Some(driver) => driver.info().port(*port, *tls),
+            None => *port,
+        }
         .ok_or_else(|| DriverError::config(format!("the port is needed to go through {through}")))
     };
     let options = CallOptions::default().with_timeout(CONNECT_TIMEOUT);

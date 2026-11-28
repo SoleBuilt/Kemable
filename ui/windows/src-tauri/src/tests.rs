@@ -2447,6 +2447,7 @@ static GATED: kemable_core::engine::EngineInfo = kemable_core::engine::EngineInf
     data_model: kemable_core::engine::DataModel::Sql,
     targets: &[kemable_core::engine::TargetKind::Network],
     default_port: None,
+    tls_port: None,
     sql_grammar: Some(SqlGrammar::Postgres),
     live_topics: &[],
     has_databases: true,
@@ -2743,6 +2744,26 @@ async fn a_host_the_proxy_is_for_is_dialed_through_a_forward_and_others_go_strai
         read_only: false,
     };
     assert!(crate::commands::tunnel_for(&state, &mut file).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_forward_opens_to_the_port_the_driver_dials_for_tls() {
+    let (proxy, asked) = yes_proxy().await;
+    let mut state = AppState::new(DriverRegistry::new().with(Arc::new(kemable_driver_rabbitmq::RabbitmqDriver)));
+    state.proxy =
+        kemable_tunnel::proxy::ProxyRules::from_vars(|name| (name == "HTTPS_PROXY").then(|| format!("http://{proxy}")));
+    let mut config = network_config("broker.example.com");
+    config.engine = "rabbitmq".into();
+    let _secure = crate::commands::tunnel_for(&state, &mut config).await.unwrap();
+    if let kemable_core::config::Target::Network { tls, .. } = &mut config.target {
+        *tls = kemable_core::config::TlsMode::Disable;
+    }
+    let _plain = crate::commands::tunnel_for(&state, &mut config).await.unwrap();
+    // amqps with no port listens on 5671, plain AMQP on 5672.
+    assert_eq!(
+        asked.lock().unwrap().as_slice(),
+        ["broker.example.com:5671", "broker.example.com:5672"]
+    );
 }
 
 #[tokio::test]

@@ -44,6 +44,7 @@ pub static INFO: EngineInfo = EngineInfo {
     data_model: DataModel::Queue,
     targets: &[TargetKind::Network],
     default_port: Some(5672),
+    tls_port: Some(TLS_PORT),
     sql_grammar: None,
     live_topics: &[LiveTopicKind::Binding, LiveTopicKind::Queue],
     has_databases: false,
@@ -94,7 +95,8 @@ pub(crate) fn uri(config: &ConnectionConfig) -> Result<String> {
         return Err(DriverError::config("the host is empty"));
     }
     let secure = *tls != TlsMode::Disable;
-    let port = port.unwrap_or(if secure { TLS_PORT } else { 5672 });
+    // The same port a tunnel or a proxy forward opens to (`EngineInfo::port`).
+    let port = INFO.port(*port, *tls).unwrap_or(TLS_PORT);
     let user = user.as_deref().filter(|user| !user.is_empty()).unwrap_or("guest");
     let password = if password.is_empty() && user == "guest" {
         "guest"

@@ -30,6 +30,8 @@ export interface EngineInfo {
   dataModel: DataModel;
   targets: TargetKind[];
   defaultPort: number | null;
+  /** The port a TLS link takes when none is given, when it is not `defaultPort`. */
+  tlsPort: number | null;
   sqlGrammar: SqlGrammar | null;
   /** The kinds of topic a Live tab can listen to; empty for an engine that pushes nothing. */
   liveTopics: LiveTopicKind[];

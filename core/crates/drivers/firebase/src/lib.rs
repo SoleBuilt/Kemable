@@ -47,6 +47,7 @@ pub static INFO: EngineInfo = EngineInfo {
     data_model: DataModel::Document,
     targets: &[TargetKind::Http],
     default_port: None,
+    tls_port: None,
     sql_grammar: None,
     live_topics: &[LiveTopicKind::Path],
     has_databases: false,

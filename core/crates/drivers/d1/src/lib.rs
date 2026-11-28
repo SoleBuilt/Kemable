@@ -37,6 +37,7 @@ pub static INFO: EngineInfo = EngineInfo {
     data_model: DataModel::Sql,
     targets: &[TargetKind::Http],
     default_port: None,
+    tls_port: None,
     sql_grammar: Some(SqlGrammar::Sqlite),
     live_topics: &[],
     has_databases: true,
