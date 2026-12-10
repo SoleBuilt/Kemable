@@ -44,6 +44,7 @@ pub static INFO: EngineInfo = EngineInfo {
     data_model: DataModel::Queue,
     targets: &[TargetKind::Network],
     default_port: Some(5672),
+    tls_port: Some(TLS_PORT),
     sql_grammar: None,
     live_topics: &[LiveTopicKind::Binding, LiveTopicKind::Queue],
     has_databases: false,
@@ -74,7 +75,9 @@ fn encode(text: &str) -> String {
 }
 
 /// The AMQP URI for a config: `amqp://` or `amqps://`, the login, the host
-/// (or an SSH tunnel's local end), and the virtual host (`/` when none).
+/// and the virtual host (`/` when none). Through an SSH tunnel or a proxy
+/// (`ConnectionConfig::dial`) it still names the broker, which TLS checks;
+/// [`open`] dials the local end.
 pub(crate) fn uri(config: &ConnectionConfig) -> Result<String> {
     let Target::Network {
         host,
@@ -92,14 +95,8 @@ pub(crate) fn uri(config: &ConnectionConfig) -> Result<String> {
         return Err(DriverError::config("the host is empty"));
     }
     let secure = *tls != TlsMode::Disable;
-    let (host, port) = match config.dial {
-        // TLS would check the certificate against 127.0.0.1, which names no server.
-        Some(_) if secure => {
-            return Err(DriverError::config("RabbitMQ through SSH connects without TLS"));
-        }
-        Some(dial) => (dial.ip().to_string(), dial.port()),
-        None => (host.to_owned(), port.unwrap_or(if secure { TLS_PORT } else { 5672 })),
-    };
+    // The same port a tunnel or a proxy forward opens to (`EngineInfo::port`).
+    let port = INFO.port(*port, *tls).unwrap_or(TLS_PORT);
     let user = user.as_deref().filter(|user| !user.is_empty()).unwrap_or("guest");
     let password = if password.is_empty() && user == "guest" {
         "guest"
@@ -152,15 +149,34 @@ pub(crate) fn map(error: &lapin::Error, connecting: bool) -> DriverError {
 
 async fn open(config: &ConnectionConfig, options: &CallOptions) -> Result<lapin::Connection> {
     let uri = uri(config)?;
+    let properties = ConnectionProperties::default().with_connection_name("Kemable".into());
     options.check()?;
     options
         .run(async {
-            lapin::Connection::connect(
-                &uri,
-                ConnectionProperties::default().with_connection_name("Kemable".into()),
-            )
-            .await
-            .map_err(|error| map(&error, true))
+            let connected = match config.dial {
+                None => lapin::Connection::connect(&uri, properties).await,
+                Some(dial) => {
+                    let uri: lapin::uri::AMQPUri = uri.parse().map_err(DriverError::config)?;
+                    let runtime = lapin::runtime::default_runtime().map_err(|error| map(&error, true))?;
+                    // The link opens at the local end; TLS names the broker the URI
+                    // names, as a link straight to it would.
+                    let dial_to = async move |uri: lapin::uri::AMQPUri, runtime| {
+                        let plain = lapin::AsyncTcpStream::connect(&runtime, dial).await?;
+                        if uri.scheme == lapin::uri::AMQPScheme::AMQP {
+                            return Ok(plain);
+                        }
+                        let tls = lapin::tcp::OwnedTLSConfig::default();
+                        let secured = plain.into_tls(&uri.authority.host, tls.as_ref()).await?;
+                        // Without an async TLS backend the upgrade hands the plain link back.
+                        if matches!(secured, lapin::AsyncTcpStream::Plain(_)) {
+                            return Err(std::io::Error::other("no TLS backend for amqps").into());
+                        }
+                        Ok(secured)
+                    };
+                    lapin::Connection::connector(uri, runtime, dial_to, properties).await
+                }
+            };
+            connected.map_err(|error| map(&error, true))
         })
         .await
 }

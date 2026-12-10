@@ -8,6 +8,7 @@
 //! [`listen`] for a Supabase connection, with the URL [`project_url`] reads
 //! from its host.
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -21,7 +22,7 @@ use kemable_core::{CallOptions, DriverError, ErrorCode, Result};
 use rustls::ClientConfig;
 use serde_json::{Value as Json, json};
 use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::{Connector, connect_async_tls_with_config};
+use tokio_tungstenite::{Connector, client_async_tls_with_config, connect_async_tls_with_config};
 
 /// How often the socket says it is there, as Supabase's own clients do; an
 /// answer missing when the next one is due ends the listening as lost.
@@ -194,10 +195,14 @@ fn refusal(payload: &Json) -> String {
 /// Listens to `topics` (tables and broadcast channels) on the project at
 /// `url` with `key`, until the sink is full, a stop, or the socket drops.
 /// The set begins once the server has taken every join and, for tables,
-/// said the subscription to the database is in place.
+/// said the subscription to the database is in place. `dial` is where the
+/// TCP link opens instead of the project's host, as `ConnectionConfig::dial`
+/// is: a proxy's local end (`docs/decisions/0035-proxies.md`); TLS still
+/// names the project.
 pub async fn listen(
     url: &str,
     key: &Secret,
+    dial: Option<SocketAddr>,
     topics: &[LiveTopic],
     sink: &dyn ResultSink,
     options: &CallOptions,
@@ -223,19 +228,27 @@ pub async fn listen(
     };
     let (mut socket, _) = options
         .run(async {
-            connect_async_tls_with_config(address.as_str(), None, true, Some(connector))
-                .await
-                .map_err(|error| match error {
-                    tokio_tungstenite::tungstenite::Error::Http(response)
-                        if response.status().as_u16() == 401 || response.status().as_u16() == 403 =>
-                    {
-                        DriverError::new(
-                            ErrorCode::Auth,
-                            format!("the API key was refused ({})", response.status()),
-                        )
-                    }
-                    other => DriverError::new(ErrorCode::Connect, other.to_string()),
-                })
+            let connected = match dial {
+                Some(dial) => {
+                    let stream = tokio::net::TcpStream::connect(dial)
+                        .await
+                        .map_err(|error| DriverError::new(ErrorCode::Connect, error.to_string()))?;
+                    let _ = stream.set_nodelay(true);
+                    client_async_tls_with_config(address.as_str(), stream, None, Some(connector)).await
+                }
+                None => connect_async_tls_with_config(address.as_str(), None, true, Some(connector)).await,
+            };
+            connected.map_err(|error| match error {
+                tokio_tungstenite::tungstenite::Error::Http(response)
+                    if response.status().as_u16() == 401 || response.status().as_u16() == 403 =>
+                {
+                    DriverError::new(
+                        ErrorCode::Auth,
+                        format!("the API key was refused ({})", response.status()),
+                    )
+                }
+                other => DriverError::new(ErrorCode::Connect, other.to_string()),
+            })
         })
         .await?;
 

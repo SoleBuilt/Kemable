@@ -43,6 +43,49 @@ pub struct AppState {
     /// The most bytes one result set holds (`crate::memory`), as the row
     /// limit is the most rows; `None` keeps any size.
     pub result_bytes: Option<u64>,
+    /// The HTTP proxy each host is reached through, read from the
+    /// environment at startup (`docs/decisions/0035-proxies.md`).
+    pub proxy: kemable_tunnel::proxy::ProxyRules,
+}
+
+/// How a server's links get there when not straight: an SSH tunnel, or a
+/// forward through an HTTP proxy. Either is a local port the driver dials
+/// (`ConnectionConfig::dial`), kept as long as the server is open.
+pub enum Route {
+    Ssh(Box<kemable_tunnel::Tunnel>),
+    Proxy(kemable_tunnel::proxy::Forward),
+}
+
+impl std::fmt::Debug for Route {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let kind = match self {
+            Self::Ssh(_) => "Ssh",
+            Self::Proxy(_) => "Proxy",
+        };
+        f.debug_struct("Route")
+            .field("kind", &kind)
+            .field("local", &self.local())
+            .finish()
+    }
+}
+
+impl Route {
+    pub fn local(&self) -> std::net::SocketAddr {
+        match self {
+            Self::Ssh(tunnel) => tunnel.local(),
+            Self::Proxy(forward) => forward.local(),
+        }
+    }
+
+    /// Whether it ended and has to be opened again: an SSH session drops
+    /// after sleep or a lost VPN. A proxy forward never ends while kept; a
+    /// link it cannot carry fails on its own.
+    pub fn is_closed(&self) -> bool {
+        match self {
+            Self::Ssh(tunnel) => tunnel.is_closed(),
+            Self::Proxy(_) => false,
+        }
+    }
 }
 
 /// A result set and where it came from.
@@ -101,10 +144,10 @@ pub struct OpenServer {
     /// Fires when the connection closes. What listens on a link of its own
     /// (a Live tab) takes a child of it, so it stops with its server.
     pub closing: CancellationToken,
-    /// The SSH tunnel every session and listener of this server goes through;
-    /// it closes with the server, and opens again when its SSH session ended
-    /// (`docs/decisions/0024-ssh-tunnels.md`).
-    tunnel: tokio::sync::Mutex<Option<kemable_tunnel::Tunnel>>,
+    /// The SSH tunnel or proxy forward every session and listener of this
+    /// server goes through; it closes with the server, and a tunnel opens
+    /// again when its SSH session ended (`docs/decisions/0024-ssh-tunnels.md`).
+    tunnel: tokio::sync::Mutex<Option<Route>>,
     /// The databases Live tabs listen in, and how many each: their sessions
     /// are not closed for being idle.
     listening: Mutex<HashMap<String, usize>>,
@@ -235,7 +278,7 @@ impl OpenServer {
 
     /// Keeps `tunnel` open as long as this server is.
     #[must_use]
-    pub fn with_tunnel(mut self, tunnel: Option<kemable_tunnel::Tunnel>) -> Self {
+    pub fn with_tunnel(mut self, tunnel: Option<Route>) -> Self {
         self.tunnel = tokio::sync::Mutex::new(tunnel);
         self
     }
@@ -283,12 +326,7 @@ impl OpenServer {
     /// next call opens another, and an ended tunnel is opened again first.
     /// Says whether it dropped it.
     pub async fn recover(&self, database: Option<&str>, session: &Arc<dyn Connection>, error: &DriverError) -> bool {
-        let tunnel_ended = self
-            .tunnel
-            .lock()
-            .await
-            .as_ref()
-            .is_some_and(kemable_tunnel::Tunnel::is_closed);
+        let tunnel_ended = self.tunnel.lock().await.as_ref().is_some_and(Route::is_closed);
         if error.code != ErrorCode::Lost && !tunnel_ended {
             return false;
         }
@@ -314,7 +352,7 @@ impl OpenServer {
     /// session: they dialed the old one.
     async fn reopen_tunnel(&self) -> Result<()> {
         let mut tunnel = self.tunnel.lock().await;
-        let Some(ended) = tunnel.as_ref().filter(|tunnel| tunnel.is_closed()) else {
+        let Some(Route::Ssh(ended)) = tunnel.as_ref().filter(|tunnel| tunnel.is_closed()) else {
             // Another call opened it again meanwhile.
             return Ok(());
         };
@@ -322,7 +360,7 @@ impl OpenServer {
             .reopen(&CallOptions::new(self.closing.child_token()).with_timeout(CONNECT_TIMEOUT))
             .await?;
         lock(&self.config).dial = Some(opened.local());
-        *tunnel = Some(opened);
+        *tunnel = Some(Route::Ssh(Box::new(opened)));
         drop(tunnel);
         let stale: Vec<_> = lock(&self.sessions).drain().map(|(_, slot)| slot).collect();
         for slot in stale {
@@ -507,6 +545,7 @@ impl AppState {
             catalog: CatalogCache::default(),
             host_keys: std::sync::OnceLock::new(),
             result_bytes: crate::memory::result_budget(),
+            proxy: kemable_tunnel::proxy::ProxyRules::from_env(),
         }
     }
 

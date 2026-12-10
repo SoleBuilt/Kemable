@@ -16,7 +16,7 @@ use tauri::ipc::Channel;
 use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
-use crate::state::{AppState, OpenServer};
+use crate::state::{AppState, CONNECT_TIMEOUT, OpenServer};
 
 /// The most events a Live tab keeps. One past it, the listening stops and
 /// says so: a tab left open on a busy channel must not fill memory.
@@ -129,6 +129,38 @@ async fn report(sink: Arc<LiveSink>) {
     }
 }
 
+/// Listens to a Supabase project's Realtime at `url`. When the project's host
+/// takes an HTTP proxy, the WebSocket goes through a forward kept for as long
+/// as the listening lasts (`docs/decisions/0035-proxies.md`).
+async fn realtime(
+    state: &AppState,
+    url: &str,
+    key: &kemable_core::config::Secret,
+    topics: &[LiveTopic],
+    sink: &dyn ResultSink,
+    options: &CallOptions,
+) -> kemable_core::Result<kemable_core::sink::ExecOutcome> {
+    let (secure, rest) = match url.split_once("://") {
+        Some((scheme, rest)) => (scheme.eq_ignore_ascii_case("https"), rest),
+        None => (true, url),
+    };
+    let authority = rest.split('/').next().unwrap_or_default();
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((host, port)) if !host.contains(':') => (host, port.parse().ok()),
+        _ => (authority, None),
+    };
+    let forward = match state.proxy.for_host(host)? {
+        Some(proxy) => {
+            let port = port.unwrap_or(if secure { 443 } else { 80 });
+            let opening = CallOptions::new(options.cancel.child_token()).with_timeout(CONNECT_TIMEOUT);
+            Some(kemable_tunnel::proxy::forward(proxy, host, port, &opening).await?)
+        }
+        None => None,
+    };
+    let dial = forward.as_ref().map(kemable_tunnel::proxy::Forward::local);
+    kemable_driver_postgres::realtime::listen(url, key, dial, topics, sink, options).await
+}
+
 /// Listens until the run is cancelled, its server closes, the cap is reached
 /// or the link fails, and says which with the last event.
 pub async fn listen(state: Arc<AppState>, live: Live) {
@@ -145,9 +177,7 @@ pub async fn listen(state: Arc<AppState>, live: Live) {
     let shared: Arc<dyn ResultSink> = sink.clone();
     let options = CallOptions::new(live.cancel.clone());
     let outcome = match &live.realtime {
-        Some((url, key)) => {
-            kemable_driver_postgres::realtime::listen(url, key, &live.topics, shared.as_ref(), &options).await
-        }
+        Some((url, key)) => realtime(&state, url, key, &live.topics, shared.as_ref(), &options).await,
         None => live.server.driver.listen(&config, &live.topics, shared, options).await,
     };
     reporter.abort();

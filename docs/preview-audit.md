@@ -2,7 +2,7 @@
 
 What a read of the code found that could hurt a person using Kemable, before its first public preview. Each item says what happens, where in the code, how it could be fixed, and what is decided. An item is fixed through the `fix-issue` skill, ticked here, and moved to the ADR or roadmap entry that owns its subject.
 
-Groups: **A** loses or corrupts data, or crashes; **B** hurts everyday use; **C** release and legal; **D** small, after the preview.
+Groups: **A** loses or corrupts data, or crashes; **B** hurts everyday use; **C** release and legal; **D** small, after the preview; **E** found by running `docs/testing/` on the installed build, 2026-11-21; **F** found by running the cloud engines' steps on a release build of `04c33a4`, 2026-11-22; **G** found by running the steps no run had tried, on the same build, 2026-11-26.
 
 The paths name a function or a place; line numbers move, so search for the name.
 
@@ -101,3 +101,132 @@ Seen while recording the landing page's video (2026-11-15, release build, SQLite
 - [ ] **D22.** SQL Server: saving edits outside a transaction leaves `XACT_ABORT` on for the session afterwards, as before A3 (`mssql/src/connection.rs`, `apply_edits`).
 - [ ] **D23.** A credential profile's password (ADR 0015) is bound to no host: a shared connection that uses the profile, pointed at another host, still gets it (B15 bound connections' own passwords only; `docs/decisions/0033-bound-passwords.md`, undecided).
 - [ ] **D24.** SQL Server: a Stop that lands inside a token, in the message where the server also ends a transaction (`XACT_ABORT ON`), misses that change and drops the session, as before A9 (`docs/decisions/0029-tabstream.md`).
+
+## E. Found by the manual run of 2026-11-21
+
+The steps of `docs/testing/` run on the installed build of `task/2026-11-15` (with E1 fixed), against PostgreSQL 17, SQL Server 2025 and SQLite on the machine, through Vitro and a CDP client on the same WebView2. Redis, D1, RabbitMQ, Firebase, Supabase, SSH and the updater were not tried. **E2 to E7** hurt everyday use or lose data; **E8** is the testers' docs; **E9 to E16** are small.
+
+- [x] **E1. After a fast run, the next run stays in "Running" for good.** SQLite in memory: `select 1`, then any statement: no result, Stop and Esc do nothing, every later run is refused. The run ended in Rust (it is in History), but the page dropped all its events.
+  - Where: `ui/windows/src/App.svelte` (`startRun`): a fast run's events, `finished` among them, arrive before `run_query` returns; the id it returns was then kept as the run followed, and the next run's events, which carry another id, were all dropped.
+  - Fixed 2026-11-21: `ui/windows/src/lib/followed-run.ts` takes a run's events by its channel and keeps no id for an ended run; `followed-run.test.ts`, `pnpm test`. The same order fixed in `lib/live/session.svelte.ts`.
+- [ ] **E2. Running again with a result filter empties the result.** PostgreSQL, Limit 1,000: `select * from order_items; select 1;`, filter Result 1 `quantity > 3`, F5: Result 1 shows "0 of 0 rows held" and "Stopped at 0 rows", the grid is empty, and the filter row is back to its defaults (first column, contains, empty) while the WHERE strip still shows the condition.
+  - Where: `ui/windows/src/App.svelte` (`onEvent`, `setStarted`): the carried filter is applied by `filterSet` without waiting; the set is added with `filter: null`, so `rows` and `setFinished` count it as unfiltered, then `filterSet` returns the counts of the empty set and writes them over. The `FilterRow` of a result is keyed by `set.result` and mounts before the filter is there, so it shows no condition.
+  - Fix: the new set carries the filter's conditions from `setStarted`; `filterSet` reads the counts again once it has run (`refreshCounts`).
+- [ ] **E3. JSON and SQL INSERT exports start with a UTF-8 byte order mark that cannot be turned off.** `JSON.parse` fails on the file ("Unexpected token"), and `psql` reads the mark as part of the first statement.
+  - Where: `ui/windows/src/lib/data/ExportDialog.svelte` (`bom` starts true and is sent for every format; its checkbox shows only for CSV); `core/crates/core/src/export.rs` (`start` writes the mark whenever `bom` is set).
+  - Fix: the mark is for CSV only: the dialog sends `bom` only with CSV, and the core writes it only for CSV; a test per format.
+- [ ] **E4. Esc does not stop a run.** The Stop button's tip says "Stop the run  Esc" and opening another connection says "Stop the running query first (Esc)", but nothing binds Esc: `select pg_sleep(60)` ran its full 60 s with Esc pressed. `docs/testing/preview.md` B11, B12, D8 and D10 stop with Esc.
+  - Where: `ui/windows/src/App.svelte` (`onWindowKeydown` has no Escape; `stopRun` is reached only from `RunControls.svelte`).
+  - Fix: Esc stops the page's run while it runs, unless a dialog, menu, picker, the completion list or a cell editor takes the key first.
+- [ ] **E5. Import drops a SQLite `INTEGER PRIMARY KEY` field.** A file `id,ma` / `50,c` into `thu_so (id integer primary key, ...)`: the plan says `id` is "left out: no column of that name", the INSERT has no `id`, and the row gets the next rowid (3) instead of 50.
+  - Where: `core/crates/drivers/sqlite/src/lib.rs` (`mark_rowid_alias` marks the rowid alias `generated`); `core/crates/core/src/import.rs` (mapping skips generated columns); `ui/windows/src/lib/data/ImportDialog.svelte` (words every unmapped field as "no column of that name").
+  - Fix: a rowid alias takes a value when the file gives one (it is generated only when left out), as an identity column with a value would need `SET IDENTITY_INSERT` on SQL Server; the dialog words a skipped generated column as such.
+- [ ] **E6. The SQL files pane's Refresh and Remove from the sidebar do nothing.** The click throws "Cannot read properties of null (reading 'folder')"; the folder stays, also after a restart.
+  - Where: `ui/windows/src/lib/sidebar/SqlFolders.svelte`: the items set `menu = null`, then read `target.folder` from `{@const target = menu}`, which is null by then.
+  - Fix: read the folder before closing the menu; look for the same order in the other context menus.
+- [ ] **E7. A dialog does not take the focus, so keys go to what is behind it.** With a grid cell selected, open Settings or the Close Kemable? question, press Esc: the grid takes it (it collapses its selection and calls `preventDefault`) and the dialog stays.
+  - Where: `ui/windows/src/lib/ui/Dialog.svelte` (no focus on open, none given back on close; its Esc handler skips a prevented event); `ui/windows/src/lib/grid/engine.ts` (Escape with a selection).
+  - Fix: a dialog moves the focus into itself when it opens and back when it closes; keys outside an open modal dialog do nothing.
+- [ ] **E8. The testers' steps name keys and behaviour that changed.** Not a code bug, but the steps mislead whoever runs them:
+  - `phase-2.md` §3 pages with Alt+PageDown and Alt+PageUp; the keys are Ctrl+] and Ctrl+[ (as `phase-1.md` 8.3 says).
+  - `phase-2.md` §7 expects opening another table or running in the editor to be blocked while a table page has edits; since pages (ADR 0013) they go to other pages, which keep their edits.
+  - `phase-2.md` §1 says History's Run switches the database; since D6 it puts the statement in the editor when the database differs.
+  - `phase-3.md` 1.6 expects the "Listening in demo_sales, while queries now run in postgres" strip; since D5 each page has its own database.
+  - `phase-3.md` §12 times `select g from generate_series(1, 50000000) g` under a second; PostgreSQL computes a set-returning function in `FROM` in full before the first row (12 s here). `select generate_series(1, 50000000)` returns in 1 ms.
+  - `phase-3.md` §5 says the first row sorted by `n` is `0`; `x * 7919 % 2000003` is never 0 for `x` up to 2,000,000, so it is `1`.
+  - `phase-1.md` §5 (slow columns) fails with "integer out of range" at row 270,848: `g * 7919` overflows `integer`; the series must be `generate_series(1::bigint, 1000000)`.
+  - `phase-2.md` §1 says Clear asks Yes; it asks "Clear it all?" with Clear and Keep. §2 names the box "Filter saved queries"; it is "Find a saved query". §3 says to press Refresh on a table page; there is no such button (Clear or paging reads the page again).
+- [ ] **E9.** A table page's status bar never says "sorted by the server" (`phase-1.md` §5, `phase-2.md` §3), though a query result does (`App.svelte`, the status bar's table-page branch).
+- [ ] **E10.** The status bar keeps the previous result's selection after a run ("5 × 6 selected" over a 1-column result); `selected` is not cleared with the results (`App.svelte`).
+- [ ] **E11.** Errors coded `config.invalid` are titled "The connection settings are not valid" where no connection is set: the Rename dialog opens already showing it ("the new name is the old one", `object_action.rs`), and so do "Stop the running query first (Esc)" and a duplicate credential profile name (`errors.ts`).
+- [ ] **E12.** Wording: "Import 1 rows" and "Imported 1 rows into …" (`ImportDialog.svelte`); "statement 1 changed not one rows" (`error.rs`, `edit_row_gone`); "This file is not UTF-8 or UTF-16 text: not UTF-8 or UTF-16 text: …" (`text_file.rs` repeats the title in the detail).
+- [ ] **E13.** PostgreSQL reports "0 rows affected" for `CREATE TABLE`, `DROP`, `DO` and `NOTIFY`, and History shows "0 rows"; SQL Server and SQLite say "Done" (D17). The driver passes `rows_affected()` for every command (`postgres/src/connection.rs`, `command_done`); a count belongs only to INSERT, UPDATE, DELETE, MERGE, COPY and SELECT INTO.
+- [ ] **E14.** The object tree (`role="tree"`) has no arrow keys: Right does not open a node, Up and Down do not move (`ObjectTree.svelte`), against the keyboard-first rule.
+- [ ] **E15.** A column widens only for a value with more bytes than the widest measured (D19), so a value of the same length with wider digits is cut: at row 2,000,000, "row 2000000" shows as "row 200000(" (`engine.ts`).
+- [ ] **E16.** Dragging a selection past the grid's edge scrolls only while the pointer moves; held still below the edge, the grid stops (`engine.ts`, `autoScroll` runs from `pointerMove` only). A timer while the pointer is outside would keep it scrolling.
+
+## F. Found by the run of 2026-11-22
+
+The steps of `docs/testing/phase-2.md` §5–6 and `phase-3.md` §2, §7–10 run through Vitro on a release build of `04c33a4`, against Upstash Redis (Redis 8.4), Cloudflare D1, CloudAMQP (LavinMQ 2.11, amqps), Firebase (Firestore and Realtime Database) and Supabase (PostgreSQL 17 through the session pooler). Not tried: Realtime with a valid API key, a link lost while listening, SSH, the updater. **F1** stops two engines; **F2 to F4** lose work or keep a wrong secret; **F5 to F11** are small.
+
+- [ ] **F1. The RabbitMQ and Firebase consoles refuse every statement.** `publish amq.topic orders.new hello` on RabbitMQ, and `get orders` on Firebase (also what double-clicking a collection or a Realtime Database key runs), answer "Not supported by this database: this engine has no console". Nothing reaches the drivers, though both have a console (ADR 0026, ADR 0027); on Firebase no document can be read.
+  - Where: `ui/windows/src-tauri/src/commands.rs` (`run_query`: statements are split only for an engine with a `sql_grammar` or `DataModel::KeyValue`, written with the Redis console; RabbitMQ is `DataModel::Queue`, Firebase `DataModel::Document`, both with no grammar). No app test runs a statement on either engine.
+  - Fix: the engine says how its console splits statements (an `EngineInfo` field: by grammar, by line, or no console) and `run_query` follows it; an app test that runs one statement on each engine's fake driver.
+- [ ] **F2. Opening another connection drops a listening Live tab and its events without asking.** A Redis Live tab listening, with events held: Ctrl+N, another connection, Connect switches at once; the Live tab and its events are gone. Closing the window asks (A7), a running query is asked about (B12), but listening is not.
+  - Where: `ui/windows/src/App.svelte` (`openWith` checks only `anyEdits()` and `running`; `disconnect` the same).
+  - Fix: while a Live tab listens, opening another connection and Disconnect ask first, with the list the window's close question builds.
+- [ ] **F3. A connection with no kept pages opens on the previous connection's text.** From a D1 query page, opening a RabbitMQ connection for the first time shows the D1 statement in its Query 1, and it is then kept as that connection's page. A statement written for one server is one F5 away from running on another.
+  - Where: `ui/windows/src/App.svelte` (`resetPages` leaves the editor's text when a query page is shown, from before pages were kept per connection; `restorePages` returns early when the new connection has no kept pages). ADR 0016 carries only pages written with no connection.
+  - Fix: a connection with no kept pages opens on an empty Query 1; only pages with no connection come along (ADR 0016).
+- [ ] **F4. Supabase Realtime keeps an API key the server refused.** A wrong key: "Access denied, the API key was refused (401 Unauthorized)", and Credential Manager now holds `realtime/<ref>.supabase.co/key`; every later Listen with the box empty fails the same way, and the app offers no way to forget it.
+  - Where: `ui/windows/src-tauri/src/commands.rs` (`realtime_key` stores the typed key before the channel is joined).
+  - Fix: keep the typed key once Realtime accepts it; when a kept key is refused, forget it and say "Realtime needs the project's API key".
+- [ ] **F5. A SQL error's position is never marked in the editor.** `selec * from items` on D1: Messages shows SQLite's message, but the editor has no mark, and D1's code `7500` is not shown (`phase-2.md` §6 expects both). The drivers fill `DriverError.position` (D1's `at offset N`, PostgreSQL, SQL Server, SQLite); nothing in the UI reads it.
+  - Where: `ui/windows/src/lib/types.ts` (`position` declared), `ui/windows/src/lib/editor/SqlEditor.svelte` (no error decoration), the Messages item for an error.
+  - Fix: the editor underlines the failed statement from its byte offset (relative to the statement's start in the document), cleared on the next edit or run; Messages shows the engine's code beside the message.
+- [ ] **F6. Redis: the Keys pane scans again only after a command that answers "Done".** `DEL greeting`, `HSET`, `RPUSH`, `EXPIRE`, `EVAL` leave the list as it was (a deleted key stays, new keys are missing) until Scan again.
+  - Where: `ui/windows/src/App.svelte` (`refreshKey` moves on a `commandDone` with `changesSchema`); `ui/windows/src-tauri/src/run.rs` (`command_done` is sent only for a reply with no rows, and an integer or array reply is a result set).
+  - Fix: for a key-value engine, scan again after a run in which any command may write (the driver knows a command's write flag, or after every run that is not read-only).
+- [ ] **F7. D1: `CREATE TABLE` reports "0 rows affected"**, and History "0 rows", where SQLite says "Done" (D17). Same family as E13.
+  - Where: `core/crates/drivers/d1/src/lib.rs` (passes `meta.changes` to `command_done` for every statement).
+  - Fix: a count only for INSERT, UPDATE, DELETE and REPLACE, as the SQLite driver does.
+- [ ] **F8. History's search survives a connection change.** Typed "not kept" in History's Find on Redis, then opened D1 and ran 3 statements: the collapsed pane reads "History 0", and opened, "No queries yet. What you run from the editor shows here.", with the old search still in the box.
+  - Where: `ui/windows/src/lib/sidebar/HistoryList.svelte`, its count in `App.svelte`.
+  - Fix: the search is cleared when the connection changes, or the badge says "0 of 3" and the empty state names the search with a way to clear it.
+- [ ] **F9. The connect dialog could catch two common slips.** D1: a database's ID (a UUID) typed as the account ID gets "the account ID is 32 letters and digits"; without the dashes, "Access denied, Authentication error", which does not say the token cannot reach that account. Supabase: a URL pasted from the dashboard with `[YOUR-PASSWORD]` still in it fills the form with that text as the password.
+  - Where: `core/crates/drivers/d1/src/api.rs` (`Api::new`, the error mapping); `ui/windows/src/lib/connect/ConnectDialog.svelte` (the URL is read on change).
+  - Fix: a UUID in Account ID says it looks like a database ID and where the account ID is; Cloudflare's authentication error on the account's list says the token has no access to that account; a password in square brackets asks for the real one.
+- [ ] **F10. Small wording and display slips.**
+  - Singular for one: "1 keys" (`KeyBrowser.svelte`), "1 rows" and "1 rows of 1" in the status bar (`App.svelte`), "· 1 rows" in History (`HistoryList.svelte`), "D1: 1 rows read" (D1 driver). Same family as E12.
+  - RabbitMQ: with TLS (an `amqps` URL) the Port placeholder says 5672, the driver uses 5671; the Connection URL hint names every URL kind but RabbitMQ's (`ConnectDialog.svelte`).
+  - Firebase: the empty Firestore folder says "No tables yet." (it holds collections); the status bar does not show the project, as `phase-3.md` §9.1 says.
+  - Redis on a server with only database 0 (Upstash): the picker lists 0 to 15 ("this login sees 16 databases"); after picking another, the Keys pane shows the error with "0+ keys" and a Scan more that can only fail again.
+  - A script stopped by its first statement's error still says "Ran 4 statements".
+- [ ] **F11. The testers' steps that differ from the app.**
+  - `phase-2.md` §5: the Keys pane's button is Scan more, not Load more.
+  - `phase-2.md` §6: the account ID is on the account's overview; a D1 database's page shows the database's ID (a UUID), which is not it.
+  - `phase-3.md` §2.2: some hosted Redis (Upstash) send `set` and `expire` but no `expired` keyspace event.
+
+## G. Found by the run of 2026-11-26
+
+The steps of `docs/testing/` that no run had tried, through Vitro on the release build of `04c33a4`, against PostgreSQL 17 and SQL Server on the machine, SQLite in memory and Supabase (session and transaction poolers). Passed: A3 (save without `begin`), B14, B15 (a host changed by hand asks again; the connection's own form carries the password), D4, D5, D6, D12, D13, D14, D15, D18, D19, two file pages changed outside, pages and caret kept across restarts, saved queries for every connection, the SQL Server table page, the big local sort, the transaction pooler's LISTEN notice, Settings › Updates against the published 0.1.0. Not tried: Realtime with a valid key, SSH, a link lost, the updater from 11.2 on (needs a second release), A8 (the machine had 1.8 GB free). **G1** makes the window unusable between its smallest width and 760 px; **G2 to G7** are small.
+
+- [ ] **G1. At 760 px wide or less the work area is 260 px wide and the rest of the window is black.** The sidebar hides, as the `max-width: 760px` rule says, but the work area stays in the sidebar's column; the page tabs are out of view. The window's `minWidth` is 720.
+  - Where: `ui/windows/src/App.svelte` (`.pb-mid`'s `grid-template-columns` is set inline from `sidebarWidth`, which beats the media query in `components.css`).
+  - Fix: the inline columns follow the same width rule (one column when the sidebar is hidden), or the width comes from a CSS variable the media query can override.
+- [ ] **G2. The title bar's search box covers the connection and database buttons in a narrow window.** At 800 px (or 1,100 px at zoom 144 %) the centred search box spans over both; the page tabs then shrink to an icon with no names.
+  - Where: `components.css` (`.pb-toolbar--center`, `.pb-cmdk-trigger` is 420 px wide).
+  - Fix: the search box shrinks (down to its icon and Ctrl K) before it covers its neighbours.
+- [ ] **G3. A selection inside the framed statement cannot be seen (dark theme).** With Result N shown, a word selected in its statement shows no box, while the same word elsewhere is highlighted as a match.
+  - Where: `ui/windows/src/lib/editor/SqlEditor.svelte` (the frame's line background, `cm-stmt`, is drawn over CodeMirror's selection layer).
+  - Fix: the frame draws as an outline or under the selection layer, so the selection keeps its contrast.
+- [ ] **G4. History's "This connection" matches by display name.** Two saved connections named `Local PG` share one list; Run then refuses with "it ran on Local PG", the open connection's own name.
+  - Where: `App.svelte` passes `connection={open.title}` to `HistoryList.svelte`; `history_search` filters on that text.
+  - Fix: filter by the connection's key, as Run does (D6).
+- [ ] **G5. Live tab: Enter in Channels drops the focus to the page.** Listening disables the box, so the next Tab starts at the title bar; Shift+F5 still stops.
+  - Where: `ui/windows/src/lib/live/LiveTools.svelte` (the Channels input is disabled while listening).
+  - Fix: focus moves to the grid (or Stop) when listening starts, and back to Channels when it stops.
+- [ ] **G6. Edits: a cell set to NULL is drawn upright, and a new row's DEFAULT is cut.** The NULL button's value is not italic like every other NULL; DEFAULT reads "DEFAU" in a column sized for short values.
+  - Where: `ui/windows/src/lib/grid/engine.ts` (the edits branch draws with `FONT`, not `NULL_FONT`; column widths ignore the DEFAULT placeholder).
+  - Fix: draw an edited NULL and DEFAULT with `NULL_FONT`; widen a column for DEFAULT when a row is added.
+- [ ] **G7. Small slips.**
+  - An error's path keeps Windows' verbatim prefix: `\\?\D:\…\THIRD-PARTY-NOTICES.md is not there` (D15's strip).
+  - The table page hides its Row button while edits are pending; only Alt+Insert adds a second new row.
+  - The filter row keeps "contains" when its column is switched to a number, so `so` contains `4` matched 467 rows where `is` matched 24.
+  - After Ctrl+Shift+Enter on SQL Server the completion list stays open over the editor until Esc.
+  - A stopped run reads "Stopped cancelled" in Messages, keeps an empty "Result 1 0" tab and says "Ran 1 statement".
+  - Typing in Filter objects uses the sessions of the databases it reads, so they are not idle for D12 (the 10 minutes start again).
+  - E2 has a second face: with a result filter applied and cleared, a new 10,000-row statement showed "6,656 of 6,656 rows held"; Clear on the filter row left "Filter 1" and the WHERE strip.
+- [ ] **G8. The testers' steps that differ from the app.**
+  - `phase-2.md` §3: Run from the editor while a table page is open no longer applies; the editor belongs to query pages.
+  - `preview.md` D18: a table page numbers its rows per page and has no Fetch all; the six-digit case needs a query result with Fetch all.
+  - `phase-2.md` §2: the shared query's mark reads "all", not "all connections".
+
+## H. Found by the run of 2026-11-28
+
+`docs/testing/proxy.md` through Vitro's per-session proxy (offline, online, connection log), on the release build of `feat/http-proxy`. Passed: Supabase pooler, Stop, offline then online without reopening, LISTEN lost and heard again, the Realtime WebSocket's route (the key was refused, so no event), Upstash Redis, D1, Firebase, localhost straight, CloudAMQP after the fix in `7a53102` (an amqps link with no port went to 5672). Not tried: a proxy that wants a login, `socks5://`, `NO_PROXY` for a host, SSH through a proxy, Realtime events.
+
+- [ ] **H1. A link reopened while the proxy refuses says nothing of the proxy.** The first run after the proxy goes offline reads "The connection was lost"; the next reads "Could not connect" with the detail `An existing connection was forcibly closed by the remote host. (os error 10054)`. The forward answers a refused `CONNECT` with a reset, so the driver never sees the proxy's answer; only the probe at open names it.
+  - Where: `core/crates/tunnel/src/proxy.rs` (`Forward` serves each link; `link` resets the local socket on failure).
+  - Fix: the forward keeps the last refusal (the proxy's `host:port` and its status line), and the app adds it to a `driver.connect` from a session behind that forward.
+

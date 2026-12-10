@@ -2447,6 +2447,7 @@ static GATED: kemable_core::engine::EngineInfo = kemable_core::engine::EngineInf
     data_model: kemable_core::engine::DataModel::Sql,
     targets: &[kemable_core::engine::TargetKind::Network],
     default_port: None,
+    tls_port: None,
     sql_grammar: Some(SqlGrammar::Postgres),
     live_topics: &[],
     has_databases: true,
@@ -2660,4 +2661,120 @@ async fn idle_sessions_close_but_not_home_nor_one_in_use_listened_in_or_edited()
     server.keep_for_edits(Vec::new());
     assert_eq!(server.close_idle(std::time::Duration::ZERO).await, 4);
     server.close().await;
+}
+
+/// A CONNECT proxy that says yes to every link and keeps it open: what the
+/// forward's probe needs. Hands back its address and the targets it was asked for.
+async fn yes_proxy() -> (String, Arc<Mutex<Vec<String>>>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap().to_string();
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&asked);
+    tokio::spawn(async move {
+        while let Ok((mut client, _)) = listener.accept().await {
+            let mut head = Vec::new();
+            let mut byte = [0u8; 1];
+            while !head.ends_with(b"\r\n\r\n") {
+                if client.read(&mut byte).await.unwrap_or(0) == 0 {
+                    break;
+                }
+                head.push(byte[0]);
+            }
+            let head = String::from_utf8_lossy(&head).into_owned();
+            seen.lock()
+                .unwrap()
+                .push(head.split_whitespace().nth(1).unwrap_or_default().to_owned());
+            let _ = client.write_all(b"HTTP/1.1 200 OK\r\n\r\n").await;
+        }
+    });
+    (address, asked)
+}
+
+fn network_config(host: &str) -> kemable_core::config::ConnectionConfig {
+    kemable_core::config::ConnectionConfig {
+        engine: "postgres".into(),
+        target: kemable_core::config::Target::Network {
+            host: host.into(),
+            port: None,
+            user: Some("postgres".into()),
+            password: kemable_core::config::Secret::default(),
+            database: None,
+            tls: kemable_core::config::TlsMode::Prefer,
+        },
+        options: std::collections::BTreeMap::new(),
+        ssh: None,
+        dial: None,
+    }
+}
+
+#[tokio::test]
+async fn a_host_the_proxy_is_for_is_dialed_through_a_forward_and_others_go_straight() {
+    let (proxy, asked) = yes_proxy().await;
+    let mut state = AppState::new(DriverRegistry::new().with(Arc::new(PostgresDriver)));
+    state.proxy = kemable_tunnel::proxy::ProxyRules::from_vars(|name| match name {
+        "HTTPS_PROXY" => Some(format!("http://{proxy}")),
+        "NO_PROXY" => Some(".corp.local".into()),
+        _ => None,
+    });
+
+    let mut through = network_config("db.example.com");
+    let route = crate::commands::tunnel_for(&state, &mut through).await.unwrap();
+    let dial = through.dial.expect("the config dials the forward");
+    assert!(dial.ip().is_loopback());
+    assert!(matches!(route, Some(crate::state::Route::Proxy(_))));
+    assert_eq!(route.unwrap().local(), dial);
+    // The probe named the host and the driver's default port.
+    assert_eq!(asked.lock().unwrap().as_slice(), ["db.example.com:5432"]);
+
+    for straight in ["pg.corp.local", "localhost"] {
+        let mut config = network_config(straight);
+        assert!(
+            crate::commands::tunnel_for(&state, &mut config)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(config.dial, None, "{straight}");
+    }
+    // A file goes nowhere near a proxy.
+    let mut file = network_config("x");
+    file.target = kemable_core::config::Target::File {
+        path: "x.db".into(),
+        read_only: false,
+    };
+    assert!(crate::commands::tunnel_for(&state, &mut file).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_forward_opens_to_the_port_the_driver_dials_for_tls() {
+    let (proxy, asked) = yes_proxy().await;
+    let mut state = AppState::new(DriverRegistry::new().with(Arc::new(kemable_driver_rabbitmq::RabbitmqDriver)));
+    state.proxy =
+        kemable_tunnel::proxy::ProxyRules::from_vars(|name| (name == "HTTPS_PROXY").then(|| format!("http://{proxy}")));
+    let mut config = network_config("broker.example.com");
+    config.engine = "rabbitmq".into();
+    let _secure = crate::commands::tunnel_for(&state, &mut config).await.unwrap();
+    if let kemable_core::config::Target::Network { tls, .. } = &mut config.target {
+        *tls = kemable_core::config::TlsMode::Disable;
+    }
+    let _plain = crate::commands::tunnel_for(&state, &mut config).await.unwrap();
+    // amqps with no port listens on 5671, plain AMQP on 5672.
+    assert_eq!(
+        asked.lock().unwrap().as_slice(),
+        ["broker.example.com:5671", "broker.example.com:5672"]
+    );
+}
+
+#[tokio::test]
+async fn a_proxy_that_cannot_be_reached_fails_the_connect_as_a_server_would() {
+    let mut state = AppState::new(DriverRegistry::new().with(Arc::new(PostgresDriver)));
+    state.proxy = kemable_tunnel::proxy::ProxyRules::from_vars(|name| {
+        (name == "ALL_PROXY").then(|| "http://127.0.0.1:1".to_owned())
+    });
+    let mut config = network_config("db.example.com");
+    let error = crate::commands::tunnel_for(&state, &mut config).await.unwrap_err();
+    assert_eq!(error.code, kemable_core::ErrorCode::Connect);
+    assert!(error.message.contains("127.0.0.1:1"), "{}", error.message);
+    assert_eq!(config.dial, None);
 }
