@@ -399,7 +399,7 @@ Bộ cài đặt `LICENSE.txt` (văn bản AGPL-3.0) cạnh `Kemable.exe`; Setti
 - [ ] Thu cửa sổ trình duyệt hẹp như điện thoại (hoặc F12, chế độ thiết bị, 375 px).
   **Đúng:** không có thanh cuộn ngang; thanh trên chỉ còn icon, Kemable và Download; ảnh nằm dưới chữ.
 - [ ] Mở `/terms` và `/privacy` (từ chân trang).
-  **Đúng:** đầu mỗi trang có khung "Draft for legal review."; nội dung nói đúng app làm gì: không telemetry, một lần hỏi `latest.json` của GitHub Releases lúc mở app, dữ liệu trong thư mục data trên máy, mật khẩu trong Windows Credential Manager, kết nối chỉ tới nơi người dùng chỉ định, AGPL và license thương mại.
+  **Đúng:** nội dung nói đúng app làm gì: không telemetry, một lần hỏi `latest.json` của GitHub Releases lúc mở app, dữ liệu trong thư mục data trên máy, mật khẩu trong Windows Credential Manager, kết nối chỉ tới nơi người dùng chỉ định, AGPL và license thương mại.
 - [ ] F12, tab Network, tải lại trang chủ.
   **Đúng:** mọi yêu cầu đều tới `localhost` (font cũng vậy), không có Google Fonts hay analytics; không file `.js` nào tải trước khi cuộn tới chân trang.
 

@@ -67,7 +67,7 @@ Kemable is free software under the [GNU Affero General Public License, version 3
 
 ```
 Kemable, a fast, light database client.
-Copyright (C) 2026 Huỳnh Trung Đức
+Copyright (C) 2026 SoleBuilt
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published

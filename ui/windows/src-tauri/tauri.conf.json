@@ -32,7 +32,7 @@
     "active": true,
     "targets": ["nsis"],
     "publisher": "SoleBuilt",
-    "copyright": "Copyright (C) 2026 Huỳnh Trung Đức. Licensed under AGPL-3.0-only.",
+    "copyright": "Copyright (C) 2026 SoleBuilt. Licensed under AGPL-3.0-only.",
     "license": "AGPL-3.0-only",
     "homepage": "https://github.com/SoleBuilt/Kemable",
     "resources": { "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md", "../../../LICENSE": "LICENSE.txt" },

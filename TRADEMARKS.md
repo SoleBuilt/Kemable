@@ -35,4 +35,4 @@ project ships, not a build someone else changed.
 ## Questions
 
 For anything this file does not cover, or to ask for permission, write to
-[huynhtrungduc.growth@gmail.com](mailto:huynhtrungduc.growth@gmail.com).
+[solebuilt.sb@gmail.com](mailto:solebuilt.sb@gmail.com).

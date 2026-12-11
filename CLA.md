@@ -1,11 +1,11 @@
 # Contributor License Agreement
 
-This agreement is between you (the "Contributor") and **Huỳnh Trung Đức**
-(Huynh Trung Duc, GitHub [@DucHuynhTrung](https://github.com/DucHuynhTrung)),
-the creator and maintainer of Kemable (the "Maintainer").
+This agreement is between you (the "Contributor") and **SoleBuilt**
+(GitHub [@SoleBuilt](https://github.com/SoleBuilt)), the creator and maintainer
+of Kemable (the "Maintainer").
 
-Kemable is hosted by the [SoleBuilt](https://github.com/SoleBuilt) organization
-on GitHub, which the Maintainer owns.
+Kemable is hosted by the Maintainer's [SoleBuilt](https://github.com/SoleBuilt)
+organization on GitHub.
 
 By submitting a contribution (a pull request, patch, or other change) to
 Kemable, you agree to these terms.

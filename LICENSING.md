@@ -11,7 +11,7 @@ License, version 3 only ([LICENSE](LICENSE)), except the paths listed under
 Kemable. If you share it, changed or not, or let others use a changed version
 over a network, you must offer them its source under the same license.
 
-Copyright (C) 2026 Huỳnh Trung Đức.
+Copyright (C) 2026 SoleBuilt.
 
 ## Commercial license
 
@@ -21,7 +21,7 @@ Premium features will come under it too.
 
 The editions, their features and their prices are not published yet. To ask
 about a commercial license, or to hear when it is offered, write to
-[huynhtrungduc.growth@gmail.com](mailto:huynhtrungduc.growth@gmail.com).
+[solebuilt.sb@gmail.com](mailto:solebuilt.sb@gmail.com).
 
 ## Contributions
 

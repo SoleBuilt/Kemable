@@ -4,7 +4,7 @@
 
 Report it privately, through
 [Report a vulnerability](https://github.com/SoleBuilt/Kemable/security/advisories/new)
-or by email to **huynhtrungduc.growth@gmail.com**. Do not open a public issue,
+or by email to **solebuilt.sb@gmail.com**. Do not open a public issue,
 discussion or pull request for a vulnerability.
 
 Include:
