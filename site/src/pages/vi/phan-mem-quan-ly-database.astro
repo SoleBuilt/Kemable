@@ -1,0 +1,181 @@
+---
+// Kemable in Vietnamese, for what people in Vietnam search ("phần mềm quản lý database miễn phí",
+// "công cụ quản lý cơ sở dữ liệu", "DBeaver là gì", "TablePlus là gì": Keyra's research of 2026-12-10).
+// It says what the English pages say, in Vietnamese, keeping the app's English words for its buttons;
+// what it says of another tool is only what its makers say of it (src/compare.ts).
+import GetKemable from "../../components/GetKemable.astro";
+import { ENGINES } from "../../engines";
+import Base from "../../layouts/Base.astro";
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+const path = "/vi/phan-mem-quan-ly-database";
+
+// One line per engine, in the order of src/engines.ts; the build fails when an engine has none.
+const LINES: Record<string, string> = {
+  postgresql: "Mọi database mà tài khoản được xem, TLS, nút Stop huỷ thật trên server, LISTEN trong tab Live.",
+  "sql-server": "Đăng nhập bằng SQL Server login hoặc tài khoản Windows, lệnh GO tách batch như công cụ của Microsoft.",
+  neon: "PostgreSQL serverless: dán chuỗi kết nối từ trang quản lý của Neon là xong.",
+  supabase: "Qua pooler như PostgreSQL thường, và Realtime (thay đổi bảng, broadcast) trong tab Live.",
+  "cloudflare-d1": "Qua HTTP API của Cloudflare bằng API token; xem mọi database D1 của tài khoản.",
+  redis: "Danh sách key bằng SCAN kèm kiểu và thời hạn, console, pub/sub trong tab Live.",
+  firebase: "Firestore và Realtime Database bằng file khoá service account; đọc bằng lệnh get.",
+  rabbitmq: "Gửi message từ console; tab Live xem exchange định tuyến gì, hoặc lấy message từ queue.",
+  sqlite: "Mở file .db bằng Ctrl+O, hoặc database trong bộ nhớ để thử ngay.",
+};
+const engines = ENGINES.map((engine) => {
+  const line = LINES[engine.slug];
+  if (!line) throw new Error(`${path}: no Vietnamese line for ${engine.slug}`);
+  return { ...engine, vi: line };
+});
+
+const FAQ = [
+  {
+    question: "Kemable có miễn phí không?",
+    answer:
+      "Có. Kemable là phần mềm mã nguồn mở theo giấy phép AGPL-3.0, tải và dùng miễn phí, không giới hạn số tab hay số kết nối. Không cần tài khoản, không gửi dữ liệu sử dụng (telemetry) về đâu cả.",
+  },
+  {
+    question: "DBeaver là gì, Kemable khác gì?",
+    answer:
+      "DBeaver là công cụ quản lý database đa năng viết bằng Java, có bản Community miễn phí và mở được rất nhiều loại database. Kemable làm ít hơn nhưng nhẹ và nhanh hơn: lõi Rust, không cần Java, mở sẵn Redis, Cloudflare D1, Firebase và RabbitMQ. Nếu bạn cần MySQL, MariaDB hay Oracle thì DBeaver hợp hơn, vì Kemable chưa hỗ trợ.",
+  },
+  {
+    question: "TablePlus là gì, Kemable khác gì?",
+    answer:
+      "TablePlus là app quản lý database trả phí, bản dùng thử giới hạn số tab và cửa sổ. Kemable miễn phí, không giới hạn, mã nguồn mở, và có thêm Firebase, RabbitMQ cùng tab Live. TablePlus hợp hơn nếu bạn dùng MySQL, MongoDB, hoặc làm việc trên macOS.",
+  },
+  {
+    question: "Kemable chạy trên máy nào?",
+    answer:
+      "Windows 10 và 11 (x64). Cài từ Microsoft Store thì không bị cảnh báo SmartScreen và Store tự cập nhật; hoặc tải trình cài đặt trên GitHub. Bản macOS và Linux sẽ có sau.",
+  },
+];
+
+const structured = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  inLanguage: "vi",
+  mainEntity: FAQ.map(({ question, answer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })),
+};
+
+const FEATURES = [
+  ["Chạy SQL", "Mỗi câu lệnh một tab kết quả, có thời gian và số dòng. Hàng triệu dòng vẫn cuộn mượt.", "/docs/vi/queries"],
+  ["Xem và lọc bảng", "Xem từng trang, sắp xếp và lọc ngay trên server, chép câu SELECT đang hiển thị.", "/docs/vi/results"],
+  ["Sửa dữ liệu an toàn", "Sửa ngay trên lưới, đọc đúng câu lệnh sẽ chạy trước khi lưu, lưu tất cả hoặc không gì cả.", "/docs/vi/editing"],
+  ["Xuất, nhập, sinh dữ liệu", "Xuất bảng ra CSV, JSON hoặc SQL; nhập file CSV; sinh dòng dữ liệu thử.", "/docs/vi/objects"],
+  ["Tab Live", "Nghe PostgreSQL LISTEN, Redis pub/sub, Supabase Realtime, RabbitMQ và Firebase.", "/docs/vi/live"],
+  ["SSH tunnel và proxy", "Vào server nội bộ qua SSH tunnel hoặc HTTP proxy. Mật khẩu nằm trong Windows Credential Manager.", "/docs/vi/network"],
+];
+const secondary = "inline-flex h-13 items-center gap-2 rounded-[10px] border border-line-strong px-5.5 font-medium text-fg hover:bg-canvas hover:text-fg";
+const h2 = "m-0 text-[clamp(26px,2.6vw,34px)] font-semibold tracking-[-0.03em]";
+---
+
+<Base
+  lang="vi"
+  title="Phần mềm quản lý database miễn phí, nhanh và nhẹ · Kemable"
+  description="Kemable là phần mềm quản lý cơ sở dữ liệu miễn phí, mã nguồn mở: PostgreSQL, SQL Server, SQLite, Redis, Cloudflare D1, Firebase. Nhẹ, nhanh, hàng triệu dòng vẫn mượt."
+  structured={structured}
+>
+  <Fragment slot="head">
+    <link rel="alternate" hreflang="vi" href={new URL(path, site)} />
+    <link rel="alternate" hreflang="en" href={new URL("/", site)} />
+  </Fragment>
+
+  <section class="relative px-6 pt-40 pb-14 max-md:pt-32">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-20 left-1/2 h-100 w-200 -translate-x-1/2 opacity-[0.16] blur-2xl"
+      style="background: radial-gradient(closest-side, var(--glow), transparent);"
+    >
+    </div>
+    <div class="relative mx-auto max-w-200">
+      <p class="eyebrow m-0">Tiếng Việt</p>
+      <h1 class="mt-5 mb-0 text-[clamp(40px,5.6vw,68px)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">
+        Phần mềm quản lý database miễn phí, nhanh và nhẹ.
+      </h1>
+      <p class="mt-6 mb-0 max-w-170 text-xl text-fg2">
+        Kemable là công cụ quản lý cơ sở dữ liệu (database client) và trình soạn SQL miễn phí, mã nguồn mở. Lõi viết bằng Rust làm mọi việc nặng, nên
+        app mở nhanh và vẫn mượt với hàng triệu dòng: 1,07 giây để đổ 2.000.000 dòng vào bảng kết quả.
+      </p>
+      <div class="mt-9 flex flex-wrap items-center gap-3.5">
+        <GetKemable height={52} />
+        <a href="/docs/vi" class={secondary}>Tài liệu tiếng Việt</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto flex max-w-212 flex-col gap-16 px-6 pb-24">
+    <section>
+      <h2 class={h2}>Mở được những database nào</h2>
+      <ul class="mt-6 mb-0 grid list-none gap-3 p-0 sm:grid-cols-2">
+        {
+          engines.map((engine) => (
+            <li class="flex gap-3.5 rounded-2xl border border-line bg-chrome p-5" style={`--brand: ${engine.color}`}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" class="mt-0.5 shrink-0" style="color: var(--brand)">
+                <path fill="currentColor" d={engine.logo} />
+              </svg>
+              <span>
+                <a href={`/databases/${engine.slug}`} class="font-semibold text-fg hover:text-fg">
+                  {engine.name}
+                </a>
+                <span class="mt-1 block text-[15px] leading-relaxed text-fg3">{engine.vi}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mt-4 mb-0 text-[15px] text-fg3">Chưa hỗ trợ MySQL, MariaDB, Oracle và MongoDB.</p>
+    </section>
+
+    <section>
+      <h2 class={h2}>Làm được gì</h2>
+      <div class="mt-6 grid gap-3 sm:grid-cols-2">
+        {
+          FEATURES.map(([title, text, href]) => (
+            <a href={href} class="flex flex-col gap-2 rounded-2xl border border-line p-5 text-fg transition-colors hover:border-line-strong hover:text-fg">
+              <h3 class="m-0 text-base font-semibold">{title}</h3>
+              <p class="m-0 text-[15px] leading-relaxed text-fg3">{text}</p>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <section>
+      <h2 class={h2}>Câu hỏi thường gặp</h2>
+      <div class="mt-6 flex flex-col gap-2.5">
+        {
+          FAQ.map(({ question, answer }) => (
+            <details class="group rounded-[14px] border border-line bg-chrome">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4.5 [&::-webkit-details-marker]:hidden">
+                <h3 class="m-0 text-base font-medium text-fg">{question}</h3>
+                <span aria-hidden="true" class="text-xl leading-none text-fg3 transition-transform duration-300 group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p class="m-0 px-5 pb-5 text-[15px] leading-relaxed text-fg3">{answer}</p>
+            </details>
+          ))
+        }
+      </div>
+      <p class="mt-4 mb-0 text-[15px] text-fg3">
+        So sánh chi tiết (tiếng Anh): <a href="/compare/dbeaver" class="text-fg2 underline underline-offset-[3px] hover:text-fg">DBeaver</a>, <a
+          href="/compare/tableplus"
+          class="text-fg2 underline underline-offset-[3px] hover:text-fg">TablePlus</a
+        >, <a href="/compare/heidisql" class="text-fg2 underline underline-offset-[3px] hover:text-fg">HeidiSQL</a>, <a
+          href="/compare/azure-data-studio"
+          class="text-fg2 underline underline-offset-[3px] hover:text-fg">Azure Data Studio</a
+        >, <a href="/compare/ssms" class="text-fg2 underline underline-offset-[3px] hover:text-fg">SSMS</a>.
+      </p>
+    </section>
+  </div>
+
+  <section class="px-6 pb-30 text-center">
+    <h2 class="m-0 text-[clamp(32px,4vw,48px)] leading-[1.04] font-semibold tracking-[-0.04em]">Tải Kemable, miễn phí.</h2>
+    <p class="mt-4 mb-0 text-lg text-fg3">Windows 10 và 11. Microsoft Store hoặc GitHub.</p>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+      <GetKemable height={52} />
+      <a href="/docs/vi/install" class={secondary}>Hướng dẫn cài đặt</a>
+    </div>
+  </section>
+</Base>

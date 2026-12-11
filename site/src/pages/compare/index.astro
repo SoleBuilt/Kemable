@@ -1,0 +1,48 @@
+---
+// Every comparison (src/compare.ts), each a link to its page.
+import GetKemable from "../../components/GetKemable.astro";
+import { COMPARISONS } from "../../compare";
+import Base from "../../layouts/Base.astro";
+import { breadcrumbs } from "../../seo";
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+---
+
+<Base
+  title="Kemable compared: alternatives to DBeaver, Azure Data Studio, TablePlus and more"
+  description="How Kemable, a free, fast database client and SQL editor, compares with DBeaver, Azure Data Studio, TablePlus, HeidiSQL, SSMS, pgAdmin and Redis Insight."
+  structured={breadcrumbs(site, [["Compare", "/compare"]])}
+>
+  <section class="relative px-6 pt-40 pb-14 text-center max-md:pt-32">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-20 left-1/2 h-100 w-200 -translate-x-1/2 opacity-[0.16] blur-2xl"
+      style="background: radial-gradient(closest-side, var(--glow), transparent);"
+    >
+    </div>
+    <div class="relative mx-auto max-w-200">
+      <p class="eyebrow m-0">Compare</p>
+      <h1 class="mt-5 mb-0 text-[clamp(44px,6.4vw,80px)] leading-[0.98] font-semibold tracking-[-0.045em]">Kemable, next to what you use.</h1>
+      <p class="mx-auto mt-6 mb-0 max-w-150 text-xl text-balance text-fg2">
+        What each tool does better, and when Kemable is the lighter, faster choice. Plainly, with what Kemable cannot do yet.
+      </p>
+    </div>
+  </section>
+
+  <div class="mx-auto grid max-w-300 gap-3 px-6 pb-24 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      COMPARISONS.map((comparison) => (
+        <a href={`/compare/${comparison.slug}`} class="group flex flex-col gap-3 rounded-2xl border border-line bg-chrome p-6 text-fg transition-colors hover:border-line-strong hover:text-fg">
+          <span class="font-mono text-[13px] text-fg3">Kemable vs {comparison.name}</span>
+          <h2 class="m-0 text-lg font-semibold">{comparison.title}</h2>
+          <p class="m-0 text-[15px] leading-relaxed text-fg3">{comparison.description}</p>
+          <span class="mt-auto pt-2 font-mono text-[13px] text-fg2 group-hover:text-fg">Read →</span>
+        </a>
+      ))
+    }
+  </div>
+
+  <section class="px-6 pb-30 text-center">
+    <GetKemable height={52} />
+  </section>
+</Base>

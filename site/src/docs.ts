@@ -54,3 +54,6 @@ export const DOCS: DocGroup[] = [
 export const DOC_PAGES: DocPage[] = DOCS.flatMap((group) => group.pages);
 
 export const docPath = (lang: Lang, slug: string): string => (slug === "intro" ? `/docs/${lang}` : `/docs/${lang}/${slug}`);
+
+/** The page as Markdown, for AI assistants (pages/docs/[lang]/[slug].md.ts); the introduction is intro.md. */
+export const docMarkdownPath = (lang: Lang, slug: string): string => `/docs/${lang}/${slug}.md`;

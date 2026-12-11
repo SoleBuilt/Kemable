@@ -1,0 +1,109 @@
+---
+// One comparison, /compare/<slug>, from src/compare.ts: what the other tool is, when each is the better
+// choice, and a table. The other tool's lines are its makers' own terms (compare.ts says why).
+import GetKemable from "../../components/GetKemable.astro";
+import { COMPARISONS, type Comparison } from "../../compare";
+import Base from "../../layouts/Base.astro";
+import { REPOSITORY } from "../../links";
+import { breadcrumbs } from "../../seo";
+
+export function getStaticPaths() {
+  return COMPARISONS.map((comparison) => ({ params: { slug: comparison.slug }, props: { comparison } }));
+}
+
+const { comparison } = Astro.props as { comparison: Comparison };
+const site = Astro.site ?? new URL(Astro.url.origin);
+const others = COMPARISONS.filter((other) => other.slug !== comparison.slug);
+const card = "rounded-2xl border border-line bg-chrome p-6";
+const secondary = "inline-flex h-13 items-center gap-2 rounded-[10px] border border-line-strong px-5.5 font-medium text-fg hover:bg-canvas hover:text-fg";
+---
+
+<Base
+  title={`${comparison.title} · Kemable`}
+  description={comparison.description}
+  structured={breadcrumbs(site, [
+    ["Compare", "/compare"],
+    [comparison.name, `/compare/${comparison.slug}`],
+  ])}
+>
+  <section class="relative px-6 pt-40 pb-14 max-md:pt-32">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-20 left-1/2 h-100 w-200 -translate-x-1/2 opacity-[0.16] blur-2xl"
+      style="background: radial-gradient(closest-side, var(--glow), transparent);"
+    >
+    </div>
+    <div class="relative mx-auto max-w-200">
+      <nav aria-label="Breadcrumb" class="font-mono text-[13px] text-fg3">
+        <a href="/" class="text-fg3 hover:text-fg">Home</a> / <a href="/compare" class="text-fg3 hover:text-fg">Compare</a> / <span class="text-fg2"
+          >{comparison.name}</span
+        >
+      </nav>
+      <h1 class="mt-5 mb-0 text-[clamp(40px,5.6vw,68px)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">{comparison.h1}</h1>
+      <p class="mt-6 mb-0 max-w-170 text-xl text-fg2">{comparison.about}</p>
+      <div class="mt-9 flex flex-wrap items-center gap-3.5">
+        <GetKemable height={52} />
+        <a href="/databases" class={secondary}>Supported databases</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto flex max-w-212 flex-col gap-14 px-6 pb-24">
+    <section class="grid gap-3 md:grid-cols-2">
+      <div class={card}>
+        <h2 class="m-0 text-lg font-semibold">Choose Kemable when</h2>
+        <ul class="mt-4 mb-0 flex list-none flex-col gap-3 p-0 text-[15px] leading-relaxed text-fg2">
+          {comparison.kemable.map((line) => <li class="relative pl-5 before:absolute before:left-0 before:text-ember before:content-['✓']">{line}</li>)}
+        </ul>
+      </div>
+      <div class={card}>
+        <h2 class="m-0 text-lg font-semibold">Choose {comparison.name} when</h2>
+        <ul class="mt-4 mb-0 flex list-none flex-col gap-3 p-0 text-[15px] leading-relaxed text-fg2">
+          {comparison.them.map((line) => <li class="relative pl-5 before:absolute before:left-0 before:text-fg3 before:content-['→']">{line}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="m-0 text-[clamp(26px,2.6vw,34px)] font-semibold tracking-[-0.03em]">Kemable and {comparison.name}, side by side</h2>
+      <div class="mt-6 overflow-x-auto rounded-2xl border border-line">
+        <table class="w-full border-collapse text-left text-[15px]">
+          <thead>
+            <tr class="bg-chrome">
+              <th scope="col" class="border-b border-line px-5 py-3.5 font-mono text-[12px] font-normal tracking-[0.06em] text-fg3 uppercase"></th>
+              <th scope="col" class="border-b border-line px-5 py-3.5 font-semibold">Kemable</th>
+              <th scope="col" class="border-b border-line px-5 py-3.5 font-semibold">{comparison.name}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              comparison.rows.map(([feature, kemable, them]) => (
+                <tr class="not-last:border-b not-last:border-line">
+                  <th scope="row" class="px-5 py-3.5 align-top font-medium text-fg2">{feature}</th>
+                  <td class="px-5 py-3.5 align-top text-fg">{kemable}</td>
+                  <td class="px-5 py-3.5 align-top text-fg2">{them}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-4 mb-0 text-[13px] text-fg3">
+        What this page says of {comparison.name} is what its makers say of it; tell us at <a href={`${REPOSITORY}/issues/new`} class="text-fg2 underline underline-offset-[3px] hover:text-fg">GitHub</a> if a line is out of date. {comparison.name} is a trademark of its owner.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="m-0 text-xl font-semibold">Other comparisons</h2>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {
+          others.map((other) => (
+            <a href={`/compare/${other.slug}`} class="rounded-full border border-line px-3.5 py-1.5 text-sm text-fg2 hover:border-line-strong hover:text-fg">
+              Kemable vs {other.name}
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Base>

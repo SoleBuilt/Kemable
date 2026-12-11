@@ -1,0 +1,115 @@
+---
+// One engine's page, /databases/<slug>: what Kemable does with it (src/engine-pages.ts), what it does
+// with any SQL engine, its setup guide, and the other engines. The Databases page links here.
+// The 2,000,000 rows are the home page's measured number (docs/roadmap.md).
+import GetKemable from "../../components/GetKemable.astro";
+import { ENGINE_PAGES, SQL_FEATURES } from "../../engine-pages";
+import Base from "../../layouts/Base.astro";
+import { breadcrumbs } from "../../seo";
+
+export function getStaticPaths() {
+  return ENGINE_PAGES.map((engine) => ({ params: { slug: engine.slug }, props: { engine } }));
+}
+
+const { engine } = Astro.props as { engine: (typeof ENGINE_PAGES)[number] };
+const site = Astro.site ?? new URL(Astro.url.origin);
+const sql = engine.category !== "nosql";
+const others = ENGINE_PAGES.filter((other) => other.slug !== engine.slug);
+const secondary = "inline-flex h-13 items-center gap-2 rounded-[10px] border border-line-strong px-5.5 font-medium text-fg hover:bg-canvas hover:text-fg";
+const item = "relative pl-5 before:absolute before:left-0 before:content-['–']";
+---
+
+<Base
+  title={`${engine.page.title} · Kemable`}
+  description={engine.page.description}
+  structured={breadcrumbs(site, [
+    ["Databases", "/databases"],
+    [engine.name, `/databases/${engine.slug}`],
+  ])}
+>
+  <section class="relative px-6 pt-40 pb-14 max-md:pt-32" style={`--brand: ${engine.color}`}>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-20 left-1/2 h-100 w-200 -translate-x-1/2 opacity-[0.16] blur-2xl"
+      style="background: radial-gradient(closest-side, var(--glow), transparent);"
+    >
+    </div>
+    <div class="relative mx-auto max-w-200">
+      <nav aria-label="Breadcrumb" class="font-mono text-[13px] text-fg3">
+        <a href="/" class="text-fg3 hover:text-fg">Home</a> / <a href="/databases" class="text-fg3 hover:text-fg">Databases</a> / <span class="text-fg2"
+          >{engine.name}</span
+        >
+      </nav>
+      <span class="mt-8 grid size-16 place-items-center rounded-2xl border border-line bg-chrome">
+        <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" style="color: var(--brand)">
+          <path fill="currentColor" d={engine.logo} />
+        </svg>
+      </span>
+      <h1 class="mt-6 mb-0 text-[clamp(40px,5.6vw,68px)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">{engine.page.h1}</h1>
+      <p class="mt-6 mb-0 max-w-170 text-xl text-fg2">{engine.page.description}</p>
+      <div class="mt-9 flex flex-wrap items-center gap-3.5">
+        <GetKemable height={52} />
+        <a href={`/docs/en/engines#${engine.slug}`} class={secondary}>Setup guide</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto flex max-w-212 flex-col gap-14 px-6 pb-24">
+    <section>
+      <h2 class="m-0 text-[clamp(26px,2.6vw,34px)] font-semibold tracking-[-0.03em]">What Kemable does with {engine.name}</h2>
+      <p class="mt-3 mb-0 font-mono text-[13px] text-fg3">You type {engine.language}.</p>
+      <ul class="mt-6 mb-0 flex list-none flex-col gap-3 p-0 text-[17px] leading-relaxed text-fg2">
+        {engine.page.points.map((point) => <li class={`${item} before:text-ember`}>{point}</li>)}
+      </ul>
+    </section>
+
+    {
+      sql && (
+        <section>
+          <h2 class="m-0 text-[clamp(26px,2.6vw,34px)] font-semibold tracking-[-0.03em]">And with every SQL database</h2>
+          <ul class="mt-6 mb-0 flex list-none flex-col gap-3 p-0 text-[17px] leading-relaxed text-fg2">
+            {SQL_FEATURES.map((feature) => (
+              <li class={`${item} before:text-fg3`}>
+                {feature.text}{" "}
+                <a href={feature.href} class="text-fg3 underline underline-offset-[3px] hover:text-fg">
+                  How
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section class="grid gap-3 md:grid-cols-2">
+      <div class="rounded-2xl border border-line p-6">
+        <h2 class="m-0 text-base font-semibold">Free, and light</h2>
+        <p class="mt-2 mb-0 text-[15px] text-fg3">
+          Open source under AGPL-3.0. A Rust core streams rows into a grid that paints only what is on screen: 1.07 s for 2,000,000 rows, measured on a release build.
+        </p>
+      </div>
+      <div class="rounded-2xl border border-line p-6">
+        <h2 class="m-0 text-base font-semibold">Your passwords stay yours</h2>
+        <p class="mt-2 mb-0 text-[15px] text-fg3">
+          Kept in Windows Credential Manager, sent only to the host they were saved for. No account, no telemetry. <a
+            href="/security"
+            class="text-fg2 underline underline-offset-[3px] hover:text-fg">Security</a
+          >
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="m-0 text-xl font-semibold">Kemable also opens</h2>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {
+          others.map((other) => (
+            <a href={`/databases/${other.slug}`} class="rounded-full border border-line px-3.5 py-1.5 text-sm text-fg2 hover:border-line-strong hover:text-fg">
+              {other.name}
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Base>

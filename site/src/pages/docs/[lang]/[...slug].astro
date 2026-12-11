@@ -4,7 +4,7 @@
 // The text is src/content/docs/<lang>/<slug>.md; the menu is src/docs.ts.
 import { getCollection, render } from "astro:content";
 import Base from "../../../layouts/Base.astro";
-import { DOC_PAGES, DOCS, docPath, LANGS, type Lang } from "../../../docs";
+import { DOC_PAGES, DOCS, docMarkdownPath, docPath, LANGS, type Lang } from "../../../docs";
 
 export async function getStaticPaths() {
   const entries = await getCollection("docs");
@@ -39,6 +39,7 @@ const link = "block rounded-md px-2.5 py-1.5 text-sm transition-colors";
 <Base title={title} description={entry.data.description} lang={lang}>
   <Fragment slot="head">
     {LANGS.map((code) => <link rel="alternate" hreflang={code} href={new URL(docPath(code, slug), Astro.site)} />)}
+    <link rel="alternate" type="text/markdown" href={new URL(docMarkdownPath(lang as Lang, slug), Astro.site)} />
   </Fragment>
   <div class="mx-auto max-w-300 px-6 pt-30 pb-24">
     <div class="grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">

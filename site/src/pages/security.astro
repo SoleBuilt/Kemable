@@ -113,7 +113,7 @@ const related = "mt-3 text-sm text-fg3";
     </li>
     <li>
       The Microsoft Store installs and updates its copy of Kemable, signed by Microsoft. The installer on GitHub does not carry a Windows
-      code-signing certificate, so Windows may warn on its first install. Get Kemable only from the <a href={STORE}>Microsoft Store</a> or its{" "}
+      code-signing certificate, so Windows may warn on its first install. Get Kemable only from the <a href={STORE || "/docs/en/install"}>Microsoft Store</a> or its{" "}
       <a href={`${REPOSITORY}/releases/latest`}>GitHub releases</a>.
     </li>
   </ul>

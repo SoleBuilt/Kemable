@@ -1,6 +1,7 @@
 name: Site
 
-# Builds Kemable's website (site/) on every pull request that touches it, and deploys
+# Builds Kemable's website (site/) on every pull request that touches it or the release notes
+# (docs/releases, which /changelog shows), and deploys
 # it as a Cloudflare Worker on a push to main (docs/decisions/0030-website.md and
 # 0034-site-worker-and-measuring.md). The deploy runs only once the repository has the
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets (site/README.md); until then
@@ -8,10 +9,10 @@ name: Site
 on:
   pull_request:
     branches: [test, main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/releases/**", ".github/workflows/site.yml"]
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/releases/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 concurrency:

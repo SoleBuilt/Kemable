@@ -2,6 +2,7 @@
 // Every page's frame: the head, the bar at the top and the footer.
 import Measure from "../components/Measure.astro";
 import ThemeToggle from "../components/ThemeToggle";
+import { COMPARISONS } from "../compare";
 import { CONTACT, DOWNLOAD, REPOSITORY, SOLEBUILT } from "../links";
 import "../styles/global.css";
 
@@ -81,7 +82,7 @@ const imageAlt = "Kemable, a fast, light database client, with its grid of two m
       <header class="fixed top-3.5 left-1/2 z-50 w-[min(1000px,100%-24px)] -translate-x-1/2">
         <nav
           aria-label="Main"
-          class="flex h-14 items-center gap-6 rounded-2xl border border-line-strong pr-2.5 pl-4 backdrop-blur-md backdrop-saturate-150"
+          class="flex h-14 items-center gap-3 rounded-2xl border border-line-strong pr-2.5 pl-4 backdrop-blur-md backdrop-saturate-150 sm:gap-6"
           style="background: color-mix(in srgb, var(--bg) 72%, transparent);"
         >
           <a href="/" class="flex items-center gap-2.25 font-semibold tracking-[-0.01em] text-fg hover:text-fg">
@@ -98,14 +99,15 @@ const imageAlt = "Kemable, a fast, light database client, with its grid of two m
             }
           </div>
           <span class="flex-auto md:hidden"></span>
-          <a href="/docs/en" class="text-sm md:hidden">Docs</a>
-          <div class="-mr-2 flex items-center gap-0.5">
+          <!-- On the narrowest phones Docs is in the footer, so Download keeps its room. -->
+          <a href="/docs/en" class="text-sm max-[359px]:hidden md:hidden">Docs</a>
+          <div class="flex items-center gap-0.5 sm:-mr-2">
             <ThemeToggle client:idle />
             <a
               href={REPOSITORY}
               aria-label="Kemable on GitHub"
               title="Kemable on GitHub"
-              class="inline-grid size-8.5 place-items-center rounded-[9px] text-fg2 hover:bg-canvas hover:text-fg"
+              class="inline-grid size-8.5 place-items-center rounded-[9px] text-fg2 hover:bg-canvas hover:text-fg max-sm:hidden"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB}></path></svg>
             </a>
@@ -122,18 +124,19 @@ const imageAlt = "Kemable, a fast, light database client, with its grid of two m
       </main>
 
       <footer class="border-t border-line">
-        <div class="mx-auto grid max-w-300 gap-10 px-6 pt-14 pb-10 text-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+        <div class="mx-auto grid max-w-300 gap-10 px-6 pt-14 pb-10 text-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))]">
           <div class="flex flex-col items-start gap-3">
             <a href="/" class="flex items-center gap-2.25 font-semibold text-fg hover:text-fg">
               <img src="/app-icon.svg" width="24" height="24" alt="" />
               Kemable
             </a>
-            <p class="m-0 max-w-64 text-[13px] text-fg3">A fast, light database client. Free and open source.</p>
+            <p class="m-0 max-w-64 text-[13px] text-fg3">A fast, free database client and SQL editor. Open source.</p>
           </div>
           {
             [
-              ["Product", [["Download", DOWNLOAD], ["Databases", "/databases"], ["macOS and Linux", "/#notify"]]],
-              ["Docs", [["Getting started", "/docs/en"], ["Connect", "/docs/en/connect"], ["Shortcuts", "/docs/en/shortcuts"], ["Tài liệu tiếng Việt", "/docs/vi"]]],
+              ["Product", [["Download", DOWNLOAD], ["Databases", "/databases"], ["What's new", "/changelog"], ["macOS and Linux", "/#notify"]]],
+              ["Compare", [...COMPARISONS.slice(0, 4).map((comparison) => [`vs ${comparison.name}`, `/compare/${comparison.slug}`]), ["All comparisons", "/compare"]]],
+              ["Docs", [["Getting started", "/docs/en"], ["Connect", "/docs/en/connect"], ["Shortcuts", "/docs/en/shortcuts"], ["Tài liệu tiếng Việt", "/docs/vi"], ["Phần mềm quản lý database", "/vi/phan-mem-quan-ly-database"]]],
               ["Legal", [["Terms", "/terms"], ["Privacy", "/privacy"], ["Security", "/security"]]],
               ["Source", [["GitHub", REPOSITORY], ["Releases", `${REPOSITORY}/releases`], ["Support", `mailto:${CONTACT}`]]],
             ].map(([title, links]) => (

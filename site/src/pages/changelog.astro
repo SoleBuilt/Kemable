@@ -1,0 +1,61 @@
+---
+// What's new: every version's notes, newest first, from docs/releases (src/content.config.ts). A
+// Microsoft Store install, which the Store updates with no notice of its own, opens this page from
+// Settings › Updates (docs/decisions/0036-microsoft-store.md).
+import { getCollection, render } from "astro:content";
+import GetKemable from "../components/GetKemable.astro";
+import Base from "../layouts/Base.astro";
+import { REPOSITORY } from "../links";
+import { breadcrumbs } from "../seo";
+
+const newerFirst = (a: string, b: string) => {
+  const parts = (version: string) => version.split(/[.-]/).map((part) => Number.parseInt(part, 10) || 0);
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (y[i] ?? 0) - (x[i] ?? 0);
+  return 0;
+};
+const releases = (await getCollection("releases")).sort((a, b) => newerFirst(a.id, b.id));
+const rendered = await Promise.all(releases.map(async (release) => ({ release, Content: (await render(release)).Content })));
+const site = Astro.site ?? new URL(Astro.url.origin);
+---
+
+<Base
+  title="What's new in Kemable · Release notes"
+  description="What each version of Kemable, the fast, free database client and SQL editor, brings: new engines, features and fixes."
+  structured={breadcrumbs(site, [["What's new", "/changelog"]])}
+>
+  <section class="relative px-6 pt-40 pb-10 max-md:pt-32">
+    <div class="relative mx-auto max-w-200">
+      <p class="eyebrow m-0">Release notes</p>
+      <h1 class="mt-5 mb-0 text-[clamp(44px,6.4vw,80px)] leading-[0.98] font-semibold tracking-[-0.045em]">What's new.</h1>
+      <p class="mt-6 mb-0 max-w-150 text-xl text-fg2">
+        Every version of Kemable, newest first. The Microsoft Store installs them for you; from GitHub, Kemable offers each when it opens.
+      </p>
+    </div>
+  </section>
+
+  <div class="mx-auto flex max-w-212 flex-col gap-6 px-6 pb-24">
+    {
+      rendered.map(({ release, Content }) => (
+        <article id={`v${release.id}`} class="scroll-mt-28 rounded-2xl border border-line bg-chrome p-7">
+          <div class="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 class="m-0 text-2xl font-semibold tracking-[-0.02em]">Kemable {release.id}</h2>
+            <span class="flex items-center gap-3 font-mono text-[13px] text-fg3">
+              {release.data.critical && <span class="rounded-full border border-ember px-2 py-px text-ember">Critical fix</span>}
+              <a href={`${REPOSITORY}/releases/tag/v${release.id}`} class="text-fg3 hover:text-fg">
+                On GitHub →
+              </a>
+            </span>
+          </div>
+          <div class="prose-doc mt-4">
+            <Content />
+          </div>
+        </article>
+      ))
+    }
+  </div>
+
+  <section class="px-6 pb-30 text-center">
+    <GetKemable height={52} />
+  </section>
+</Base>

@@ -1,7 +1,7 @@
 ---
 // Every engine Kemable connects to, by kind, from src/engines.ts: its mark, what you type to it, one
-// line of what the app does with it, and its setup guide in the docs. The home page's strip links
-// here by each engine's slug.
+// line of what the app does with it, and a link to its own page (/databases/<slug>). The home page's
+// strip links here by each engine's slug.
 import GetKemable from "../components/GetKemable.astro";
 import { CATEGORIES, COMING, ENGINES } from "../engines";
 import Base from "../layouts/Base.astro";
@@ -13,7 +13,7 @@ const secondary = "inline-flex h-13 items-center gap-2 rounded-[10px] border bor
 ---
 
 <Base
-  title="Supported databases · Kemable"
+  title="Supported databases: PostgreSQL, SQL Server, SQLite, Redis and more · Kemable"
   description={`Kemable connects to ${ENGINES.map((engine) => engine.name).join(", ")}. What it does with each, and how to set it up.`}
 >
   <section class="relative px-6 pt-40 pb-16 text-center max-md:pt-32">
@@ -75,8 +75,8 @@ const secondary = "inline-flex h-13 items-center gap-2 rounded-[10px] border bor
                   </span>
                 </div>
                 <p class="m-0 text-[15px] leading-relaxed text-fg3">{engine.line}</p>
-                <a href={`/docs/en/engines#${engine.slug}`} class="mt-auto pt-2 font-mono text-[13px] text-fg2 after:absolute after:inset-0 hover:text-fg">
-                  Setup guide →
+                <a href={`/databases/${engine.slug}`} class="mt-auto pt-2 font-mono text-[13px] text-fg2 after:absolute after:inset-0 hover:text-fg">
+                  {engine.name} in Kemable →
                 </a>
               </article>
             ))}

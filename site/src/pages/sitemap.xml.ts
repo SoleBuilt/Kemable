@@ -1,11 +1,19 @@
-// The site's pages for search engines. The pages are listed here by hand, the docs from their table of
-// contents (src/docs.ts): a sitemap package would be a dependency for one file.
+// The site's pages for search engines. The pages are listed here by hand; the docs, the engines and
+// the comparisons from their lists (src/docs.ts, src/engines.ts, src/compare.ts): a sitemap package
+// would be a dependency for one file.
 import type { APIRoute } from "astro";
+import { COMPARISONS } from "../compare";
 import { DOC_PAGES, docPath, LANGS } from "../docs";
+import { ENGINES } from "../engines";
 
 const PAGES = [
   "/",
   "/databases",
+  ...ENGINES.map((engine) => `/databases/${engine.slug}`),
+  "/compare",
+  ...COMPARISONS.map((comparison) => `/compare/${comparison.slug}`),
+  "/changelog",
+  "/vi/phan-mem-quan-ly-database",
   "/security",
   "/privacy",
   "/terms",
