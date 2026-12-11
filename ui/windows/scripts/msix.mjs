@@ -2,7 +2,8 @@
 // Builds the release app with no installer, lays it out with its notices, its icons and
 // msix/AppxManifest.xml (the version from tauri.conf.json, as MAJOR.MINOR.PATCH.0), and packs it
 // with the Windows SDK's makeappx into target/msix/. The package is not signed: the Store signs
-// what it accepts. `--no-build` packs the app the last build left in target/release.
+// what it accepts. `--no-build` packs the app the last build left in target/release. Beside the
+// package goes the text for the listing's "What's new", from docs/releases.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -62,3 +63,16 @@ writeFileSync(join(stage, "AppxManifest.xml"), manifest);
 const msix = join(out, `Kemable_${version}_x64.msix`);
 run(makeappx(), ["pack", "/o", "/d", stage, "/p", msix]);
 console.log(`msix: ${msix}`);
+
+// The listing's "What's new in this version" (Partner Center, Store listings), from the notes the
+// GitHub release and the site's /changelog also show, without the front matter. The Store takes
+// plain text of at most 1,500 characters.
+const notes = join(root, "docs", "releases", `${config.version}.md`);
+if (existsSync(notes)) {
+  const text = readFileSync(notes, "utf8").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim();
+  const whatsNew = join(out, `whats-new-${version}.txt`);
+  writeFileSync(whatsNew, `${text}\n`);
+  console.log(`msix: ${whatsNew}${text.length > 1500 ? ` is ${text.length} characters; the Store takes 1,500` : ""}`);
+} else {
+  console.warn(`msix: docs/releases/${config.version}.md is missing: write what changed there before submitting`);
+}

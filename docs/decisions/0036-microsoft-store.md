@@ -31,7 +31,7 @@ What shapes it:
 - A release adds `pnpm msix` and an upload of the `.msix` to Partner Center beside the GitHub release. The Store's review takes from hours to days, so a Store install receives a fix later than a GitHub one; a critical fix (ADR 0028) reaches it only through the Store.
 - Moving from a GitHub install to the Store's starts empty: the two keep different folders. Saved connections can be copied by hand from `data` to `.kemable`; passwords in Credential Manager are shared, since both are the same Windows user.
 - Uninstalling the Store's copy keeps `%USERPROFILE%\.kemable`, as the GitHub installer keeps `data` unless asked (ADR 0019); deleting the folder by hand removes it. The app cannot ask at uninstall: a package runs nothing then.
-- A Store install has no notice of what a new version brings: the listing's "What's new" says it.
+- A Store install has no notice of what a new version brings. Settings › Updates' **What's new** opens the site's `/changelog`, and `pnpm msix` writes the listing's "What's new in this version" (`target/msix/whats-new-<version>.txt`), both from `docs/releases/<version>.md` (ADR 0037).
 - The package has no `resources.pri`, so the tiles use one size of each icon. Unplated taskbar icons, file associations (`.sql`, `.db`) and a wide tile are left for later.
 - WebView2 is not installed by the package. Windows 11 has it and most Windows 10 PCs do; without it the app says so at launch (ADR 0019).
 

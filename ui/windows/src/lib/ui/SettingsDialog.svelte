@@ -273,7 +273,9 @@
     <Setting
       title="New versions"
       hint={`${version ? `You have Kemable ${version}. ` : ""}The Microsoft Store installs new versions, as it does for its other apps.`}
-    />
+    >
+      <Button variant="secondary" size="sm" onclick={() => opening(ipc.openTerms("changelog"))}>What's new</Button>
+    </Setting>
   {:else}
     <Setting
       title="New versions"

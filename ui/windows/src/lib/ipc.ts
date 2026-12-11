@@ -333,7 +333,7 @@ export const ipc = {
   /** Opens the data folder in Explorer. */
   openDataFolder: () => invoke<void>("open_data_folder"),
   /** Opens the Terms of Service or the Privacy Policy in the browser. */
-  openTerms: (which: "terms" | "privacy") => invoke<void>("open_terms", { which }),
+  openTerms: (which: "terms" | "privacy" | "changelog") => invoke<void>("open_terms", { which }),
   /** Opens the source in the browser, or the license or the third-party notices, installed with the app, in Notepad. */
   openAbout: (which: "source" | "license" | "notices") => invoke<void>("open_about", { which }),
   /** The app's version, as built (tauri.conf.json). */

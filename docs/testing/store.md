@@ -34,7 +34,9 @@ Kemable lên Microsoft Store dưới dạng gói MSIX (`docs/decisions/0036-micr
 ## 3. Cập nhật
 
 - [ ] Mở **Settings › Updates**.
-  **Đúng:** chỉ có dòng **New versions** ghi "You have Kemable <version>. The Microsoft Store installs new versions, as it does for its other apps."; không có nút **Check now**, không có ô tick kiểm tra lúc mở.
+  **Đúng:** chỉ có dòng **New versions** ghi "You have Kemable <version>. The Microsoft Store installs new versions, as it does for its other apps." với nút **What's new**; không có nút **Check now**, không có ô tick kiểm tra lúc mở.
+- [ ] Bấm **What's new**.
+  **Đúng:** trình duyệt mở `https://kemable.ducht.info.vn/changelog`, thấy ghi chú của phiên bản đang dùng (khi trang web đã deploy).
 - [ ] Mở app vài lần, kể cả khi trên GitHub đã có bản mới hơn.
   **Đúng:** không bao giờ hiện hộp thoại "Kemable … is available".
 - [ ] Thử cập nhật khi app đang mở (Windows 11 24H2 trở lên): tăng `version` trong `ui/windows/src-tauri/tauri.conf.json` (ví dụ 0.1.0 → 0.1.1, **không commit**), chạy `pnpm msix`, mở app, đang chạy một câu lệnh dài thì chạy `Add-AppxPackage target\msix\Kemable_0.1.1.0_x64.msix -ForceApplicationShutdown` (gói chưa ký nên lệnh này cần gói đã ký; nếu báo lỗi chữ ký thì bỏ qua bước này, chờ thử với bản Store thật).
@@ -60,5 +62,5 @@ Kemable lên Microsoft Store dưới dạng gói MSIX (`docs/decisions/0036-micr
 2. **Packages**: kéo file `.msix` vào. Store đọc identity, phiên bản và kiến trúc từ gói; nếu báo sai tên hoặc publisher thì `ui/windows/msix/AppxManifest.xml` chưa khớp **Product identity**. Nếu Store báo tên "Kemable" chưa được giữ chỗ (tên hiện trên Start menu), đổi `DisplayName` của `uap:VisualElements` về `Kemable (SoleBuilt)` rồi đóng gói lại.
    Mỗi lần gửi bản mới, `version` trong `tauri.conf.json` phải cao hơn lần trước; số thứ tư của gói luôn là `0`.
 3. **Restricted capabilities**: Store hỏi lý do dùng `runFullTrust`. Ghi: "Kemable is a desktop database client (Win32, built with Tauri). It runs as the user to connect to the databases and SSH servers the user enters, and to keep passwords in Windows Credential Manager."
-4. Điền phần Store listing (mô tả, ảnh chụp màn hình), Pricing (Free), Age ratings, rồi gửi.
+4. Điền phần Store listing (mô tả, ảnh chụp màn hình), Pricing (Free), Age ratings. Ô **What's new in this version**: dán nội dung file `target/msix/whats-new-<version>.txt` mà `pnpm msix` vừa ghi (lấy từ `docs/releases/<version>.md`; bỏ dòng nói về cập nhật qua GitHub nếu có, vì bản Store do Store cập nhật). Ô **Search terms** (tối đa 7): `database client`, `SQL client`, `SQL editor`, `PostgreSQL`, `SQL Server`, `Redis GUI`, `SQLite`. Rồi gửi.
 5. Sau khi được duyệt và lên Store, website mới nên deploy với `STORE_ID` đã đặt trong `site/src/links.ts`.

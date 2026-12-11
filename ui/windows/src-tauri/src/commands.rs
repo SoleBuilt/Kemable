@@ -2011,14 +2011,19 @@ pub async fn open_data_folder(folder: State<'_, DataFolder>) -> CommandResult<()
 /// needs a release (docs/decisions/0030-website.md, The address).
 const TERMS_OF_SERVICE: &str = "https://kemable.ducht.info.vn/terms";
 const PRIVACY_POLICY: &str = "https://kemable.ducht.info.vn/privacy";
+/// Every version's notes (docs/releases), which a Store install, updated by the
+/// Store with no notice of its own, opens from Settings › Updates (ADR 0036).
+const WHATS_NEW: &str = "https://kemable.ducht.info.vn/changelog";
 
-/// Opens the terms (`which`: "terms") or the privacy policy ("privacy") in the
-/// browser. Only these two: the UI never hands a web address to the system.
+/// Opens the terms (`which`: "terms"), the privacy policy ("privacy") or what is
+/// new in each version ("changelog") in the browser. Only these: the UI never
+/// hands a web address to the system.
 #[tauri::command]
 pub async fn open_terms(which: String) -> CommandResult<()> {
     let url = match which.as_str() {
         "terms" => TERMS_OF_SERVICE,
         "privacy" => PRIVACY_POLICY,
+        "changelog" => WHATS_NEW,
         _ => return Err(no_page(&which)),
     };
     open_in_browser(url)
