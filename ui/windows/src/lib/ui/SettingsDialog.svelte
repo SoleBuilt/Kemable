@@ -141,7 +141,7 @@
   import Spacer from "./Spacer.svelte";
   import { errorTitle } from "../errors";
   import { asCoreError, ipc } from "../ipc";
-  import { dataFolder } from "../store";
+  import { dataFolder, fromStore } from "../store";
   import type { CoreError, UpdateInfo } from "../types";
 
   interface Props {
@@ -268,18 +268,26 @@
   </Checkbox>
 
   <h3 class="pb-section-title">Updates</h3>
-  <Setting
-    title="New versions"
-    hint={checked ?? `${version ? `You have Kemable ${version}. ` : ""}New versions come from Kemable's releases on GitHub, signed, and install in place.`}
-  >
-    <Button variant="secondary" size="sm" disabled={checking} onclick={() => void checkNow()}>Check now</Button>
-  </Setting>
-  <Checkbox top bind:checked={draft.checkForUpdates}>
-    <span
-      >Check for a new version when Kemable opens. The check reads one file from GitHub and sends nothing about you or your
-      databases; GitHub sees your IP address, as it does for any download.</span
+  {#if fromStore}
+    <!-- The Store installed this copy and updates it (docs/decisions/0036-microsoft-store.md). -->
+    <Setting
+      title="New versions"
+      hint={`${version ? `You have Kemable ${version}. ` : ""}The Microsoft Store installs new versions, as it does for its other apps.`}
+    />
+  {:else}
+    <Setting
+      title="New versions"
+      hint={checked ?? `${version ? `You have Kemable ${version}. ` : ""}New versions come from Kemable's releases on GitHub, signed, and install in place.`}
     >
-  </Checkbox>
+      <Button variant="secondary" size="sm" disabled={checking} onclick={() => void checkNow()}>Check now</Button>
+    </Setting>
+    <Checkbox top bind:checked={draft.checkForUpdates}>
+      <span
+        >Check for a new version when Kemable opens. The check reads one file from GitHub and sends nothing about you or your
+        databases; GitHub sees your IP address, as it does for any download.</span
+      >
+    </Checkbox>
+  {/if}
 
   {#if dataFolder}
     <h3 class="pb-section-title">Data</h3>
@@ -294,7 +302,7 @@
   <h3 class="pb-section-title">About</h3>
   <Setting
     title={version ? `Kemable ${version}` : "Kemable"}
-    hint="Free software under the GNU Affero General Public License, version 3 only, whose text is installed with the app. Copyright (C) 2026 Huỳnh Trung Đức."
+    hint="Free software under the GNU Affero General Public License, version 3 only, whose text is installed with the app. Copyright (C) 2026 SoleBuilt."
   >
     <Button variant="secondary" size="sm" icon="file" onclick={() => opening(ipc.openAbout("license"))}>License</Button>
   </Setting>

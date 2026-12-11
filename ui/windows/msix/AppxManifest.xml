@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kemable's package for the Microsoft Store (docs/decisions/0036-microsoft-store.md). `pnpm msix` fills in
+  {VERSION} from tauri.conf.json and packs it with the app. Identity, Publisher and the package's display name are
+  the values Partner Center gives under Product identity, and must stay as it gives them.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:uap17="http://schemas.microsoft.com/appx/manifest/uap/windows10/17"
+  IgnorableNamespaces="uap rescap uap17">
+
+  <Identity
+    Name="SoleBuilt.KemableSoleBuilt"
+    Publisher="CN=AD3F3E4D-0613-4FA5-8FE4-BFBD65875EE5"
+    Version="{VERSION}"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <!-- The name reserved in Partner Center: the Store refuses a package whose name it did not reserve. -->
+    <DisplayName>Kemable (SoleBuilt)</DisplayName>
+    <PublisherDisplayName>SoleBuilt</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>A fast, light database client.</Description>
+    <!-- An update waits until Kemable is closed, so it never stops a query or drops table edits (Windows 11 24H2
+         and later; older Windows ignores it and the Store closes the app, which keeps its pages as it goes). -->
+    <uap17:UpdateWhileInUse>defer</uap17:UpdateWhileInUse>
+  </Properties>
+
+  <Dependencies>
+    <!-- Windows 10 1809, the oldest WebView2 and Tauri 2 run on; tested up to Windows 11 24H2. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Kemable" Executable="kemable-windows.exe" EntryPoint="Windows.FullTrustApplication">
+      <!-- The name on the Start menu and the taskbar: the product's own, not the Store listing's. -->
+      <uap:VisualElements
+        DisplayName="Kemable"
+        Description="A fast, light database client."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- A desktop app: it runs as the user, as the GitHub install does. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

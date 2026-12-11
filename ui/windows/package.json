@@ -9,7 +9,8 @@
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "node --test \"src/**/*.test.ts\"",
-    "tauri": "node scripts/tauri.mjs"
+    "tauri": "node scripts/tauri.mjs",
+    "msix": "node scripts/msix.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

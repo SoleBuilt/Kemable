@@ -1,6 +1,8 @@
 //! Where the app keeps what it remembers (docs/decisions/0019-data-folder.md):
-//! one folder, `data` beside the app when the installer made it, else the
-//! user's `%APPDATA%\<identifier>`. The UI's preferences and each connection's
+//! one folder, `data` beside the app when the installer made it,
+//! `%USERPROFILE%\.kemable` when the Microsoft Store installed it
+//! (docs/decisions/0036-microsoft-store.md), else the user's
+//! `%APPDATA%\<identifier>`. The UI's preferences and each connection's
 //! query pages are small files in it, read when they are needed and written
 //! whole through a temporary file, so a crash never leaves half a file.
 
@@ -39,6 +41,9 @@ pub struct DataFolder {
     pub path: PathBuf,
     /// The folder is `data` beside the app, where the installer put it.
     pub beside_app: bool,
+    /// The app runs from a Microsoft Store package: the Store installs and
+    /// updates it, so the app's own updater stays off (ADR 0036).
+    pub store: bool,
     /// This Windows user's own `%LOCALAPPDATA%\<identifier>`, never shared with
     /// another account, even when `path` is an install for everyone.
     #[serde(skip)]
@@ -55,19 +60,43 @@ impl DataFolder {
     /// else `fallback`: a development build, or an app copied without its folder.
     /// `local` is the user's own local folder.
     pub fn find(fallback: PathBuf, local: PathBuf) -> Self {
+        if let Some(package) = package_folder(&local) {
+            let home = std::env::var_os("USERPROFILE").map(PathBuf::from);
+            return Self::in_package(&package, home.as_deref());
+        }
         match beside_app() {
             Some(beside) if writable(&beside) => Self {
                 path: beside,
                 beside_app: true,
+                store: false,
                 local,
                 own: fallback,
             },
             _ => Self {
                 path: fallback.clone(),
                 beside_app: false,
+                store: false,
                 local,
                 own: fallback,
             },
+        }
+    }
+
+    /// A Store install keeps what it remembers in `<home>\.kemable`, a name a person
+    /// can find and that outlives the app, as an install from GitHub keeps its own.
+    /// Under `%APPDATA%` it would land in a copy Windows keeps for the package, which
+    /// Explorer, opened from Settings › Data, would not show; Windows leaves the rest
+    /// of the profile as it is. The WebView's files are a cache, so they stay in the
+    /// package's `LocalCache`, removed with the app. With no profile folder known, the
+    /// package's own `LocalState` holds everything.
+    pub(crate) fn in_package(package: &Path, home: Option<&Path>) -> Self {
+        let path = home.map_or_else(|| package.join("LocalState"), |home| home.join(".kemable"));
+        Self {
+            path: path.clone(),
+            beside_app: false,
+            store: true,
+            local: package.join("LocalCache"),
+            own: path,
         }
     }
 
@@ -179,6 +208,34 @@ impl DataFolder {
             "setAside": set_aside,
         });
         format!("window.__KEMABLE__ = {startup};")
+    }
+}
+
+/// `%LOCALAPPDATA%\Packages\<family>` when the app runs from a package the
+/// Store installed: `WindowsApps\<name>_<version>_<arch>_<resource>_<publisher id>`
+/// holds the exe, and the family is `<name>_<publisher id>`. `local` is
+/// `%LOCALAPPDATA%\<identifier>`.
+fn package_folder(local: &Path) -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    package_family(&exe).map(|family| local.parent().unwrap_or(local).join("Packages").join(family))
+}
+
+pub(crate) fn package_family(exe: &Path) -> Option<String> {
+    let folder = exe.parent()?;
+    if !folder
+        .parent()?
+        .file_name()?
+        .to_str()?
+        .eq_ignore_ascii_case("WindowsApps")
+    {
+        return None;
+    }
+    let parts: Vec<&str> = folder.file_name()?.to_str()?.split('_').collect();
+    match parts.as_slice() {
+        [name, _version, _arch, _resource, publisher] if !name.is_empty() && !publisher.is_empty() => {
+            Some(format!("{name}_{publisher}"))
+        }
+        _ => None,
     }
 }
 

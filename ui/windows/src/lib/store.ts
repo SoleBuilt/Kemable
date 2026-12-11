@@ -10,6 +10,8 @@ import { ipc } from "./ipc";
 export interface DataFolderInfo {
   path: string;
   besideApp: boolean;
+  /** Installed by the Microsoft Store, which also updates it (docs/decisions/0036-microsoft-store.md). */
+  store: boolean;
 }
 
 interface Startup {
@@ -29,6 +31,8 @@ declare global {
 const startup: Startup = window.__KEMABLE__ ?? { prefs: null, pagesWithout: null, folder: null };
 
 export const dataFolder: DataFolderInfo | null = startup.folder;
+/** The Store updates this install, so the app never checks GitHub for a version. */
+export const fromStore = dataFolder?.store === true;
 
 let prefs: Record<string, unknown> = startup.prefs ?? {};
 

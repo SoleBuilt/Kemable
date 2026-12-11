@@ -1255,9 +1255,47 @@ fn data_folder(name: &str) -> crate::data::DataFolder {
     crate::data::DataFolder {
         path,
         beside_app: true,
+        store: false,
         local,
         own,
     }
+}
+
+#[test]
+fn a_store_install_is_known_by_its_package_folder() {
+    use std::path::Path;
+    let family = |exe: &str| crate::data::package_family(Path::new(exe));
+    assert_eq!(
+        family(
+            r"C:\Program Files\WindowsApps\SoleBuilt.KemableSoleBuilt_0.1.0.0_x64__vv226n5pnhj8m\kemable-windows.exe"
+        )
+        .as_deref(),
+        Some("SoleBuilt.KemableSoleBuilt_vv226n5pnhj8m")
+    );
+    // An installer's folder, a folder that only looks like a package, a development build.
+    assert_eq!(family(r"D:\Apps\kemable\kemable-windows.exe"), None);
+    assert_eq!(
+        family(r"D:\Apps\SoleBuilt.KemableSoleBuilt_0.1.0.0_x64__vv226n5pnhj8m\kemable-windows.exe"),
+        None
+    );
+    assert_eq!(
+        family(r"C:\Program Files\WindowsApps\Kemable\kemable-windows.exe"),
+        None
+    );
+}
+
+#[test]
+fn a_store_install_keeps_its_data_in_the_profiles_kemable_folder() {
+    use std::path::Path;
+    let package = Path::new(r"C:\Users\a\AppData\Local\Packages\SoleBuilt.KemableSoleBuilt_vv226n5pnhj8m");
+    let folder = crate::data::DataFolder::in_package(package, Some(Path::new(r"C:\Users\a")));
+    assert_eq!(folder.path, Path::new(r"C:\Users\a\.kemable"));
+    assert_eq!(folder.own, folder.path);
+    assert_eq!(folder.webview(), package.join("LocalCache").join("webview"));
+    assert!(folder.store && !folder.beside_app);
+    // No profile folder known: the package's own folder still keeps everything.
+    let folder = crate::data::DataFolder::in_package(package, None);
+    assert_eq!(folder.path, package.join("LocalState"));
 }
 
 #[test]
@@ -1391,6 +1429,7 @@ fn a_new_data_folder_takes_what_the_old_one_kept_once_and_leaves_it_there() {
     let profile = crate::data::DataFolder {
         path: old.path.clone(),
         beside_app: false,
+        store: false,
         local: old.local.clone(),
         own: old.path.clone(),
     };

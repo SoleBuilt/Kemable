@@ -27,7 +27,7 @@
   import RowDetail from "./lib/grid/RowDetail.svelte";
   import { FollowedRun } from "./lib/followed-run";
   import { appWindow, asCoreError, ipc } from "./lib/ipc";
-  import { flushStore, readPref, setAsideAtStart, writePref } from "./lib/store";
+  import { flushStore, fromStore, readPref, setAsideAtStart, writePref } from "./lib/store";
   import HistoryList from "./lib/sidebar/HistoryList.svelte";
   import KeyBrowser from "./lib/sidebar/KeyBrowser.svelte";
   import ObjectTree, { type TreeScope, type TreeTarget } from "./lib/sidebar/ObjectTree.svelte";
@@ -718,7 +718,8 @@
 
   // Once at launch, never on a timer. No network, or any failure, says nothing. A
   // development build is left alone: its installer would replace the installed app.
-  if (startSettings.checkForUpdates && !import.meta.env.DEV) {
+  // A Store install is the Store's to update (docs/decisions/0036-microsoft-store.md).
+  if (startSettings.checkForUpdates && !import.meta.env.DEV && !fromStore) {
     void ipc
       .checkUpdate()
       .then((update) => {

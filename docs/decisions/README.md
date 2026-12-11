@@ -61,3 +61,4 @@ A decision changes by a new file that supersedes it; the old one gets its status
 | 0033 | [A kept password goes only where it was kept for; SSH host keys are each Windows user's own](0033-bound-passwords.md) |
 | 0034 | [The website is a Worker with static assets; it counts where visitors come from, and asks before cookies, Google Analytics and Meta Pixel](0034-site-worker-and-measuring.md) |
 | 0035 | [An HTTP proxy is a local port the app opens, as an SSH tunnel is](0035-proxies.md) |
+| 0036 | [The Microsoft Store installs Kemable from an MSIX package; the same app knows it and leaves updates to the Store](0036-microsoft-store.md) |

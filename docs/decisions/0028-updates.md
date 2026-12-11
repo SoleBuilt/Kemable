@@ -1,6 +1,6 @@
 # 0028: The app updates itself from GitHub Releases, asked once at launch, with installers only CI signs
 
-- **Status**: Accepted
+- **Status**: Accepted; amended by `docs/decisions/0036-microsoft-store.md` (a Store install is updated by the Store, never by itself)
 - **Date**: 2026-11-14
 
 ## Context

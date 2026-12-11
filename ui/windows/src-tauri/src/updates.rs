@@ -13,6 +13,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
+use crate::data::DataFolder;
 use crate::window::KeptPlace;
 
 /// How long the check, and the download between two chunks, may take.
@@ -67,6 +68,17 @@ fn info(update: &Update) -> UpdateInfo {
     }
 }
 
+/// The Microsoft Store installs and updates a Store install; an installer from
+/// GitHub run over it would break the package (docs/decisions/0036-microsoft-store.md).
+fn from_store(folder: &DataFolder) -> Result<(), DriverError> {
+    if folder.store {
+        return Err(DriverError::unsupported(
+            "the Microsoft Store updates this install of Kemable",
+        ));
+    }
+    Ok(())
+}
+
 fn update_error(error: &Error) -> DriverError {
     let code = match error {
         Error::Minisign(_) | Error::Base64(_) | Error::SignatureUtf8(_) | Error::MissingSignedVersion => {
@@ -87,7 +99,9 @@ fn update_error(error: &Error) -> DriverError {
 pub async fn check_update(
     app: AppHandle,
     pending: State<'_, PendingUpdate>,
+    folder: State<'_, DataFolder>,
 ) -> Result<Option<UpdateInfo>, DriverError> {
+    from_store(&folder)?;
     let updater = app
         .updater_builder()
         .timeout(TIMEOUT)
@@ -108,8 +122,10 @@ pub async fn check_update(
 pub async fn install_update(
     app: AppHandle,
     pending: State<'_, PendingUpdate>,
+    folder: State<'_, DataFolder>,
     channel: Channel<UpdateProgress>,
 ) -> Result<(), DriverError> {
+    from_store(&folder)?;
     let update = pending
         .0
         .lock()
