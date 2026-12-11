@@ -1,0 +1,95 @@
+---
+// "Works with": every engine's mark and name, running right to left without end. Plain CSS: the list
+// is drawn twice and the track slides by one copy, so the seam never shows. It stops under the
+// pointer, and stands still, wrapped and centred, with reduced motion. Grey until hovered, then the
+// brand's colour, so the page keeps one ember spot.
+import { ENGINES } from "../engines";
+---
+
+<div class="strip" aria-label="Works with">
+  <p class="eyebrow m-0 text-center">Works with</p>
+  <div class="strip-window mt-6">
+    <ul class="strip-track m-0 list-none p-0">
+      {
+        [0, 1].map((copy) =>
+          ENGINES.map((engine) => (
+            <li class="strip-item" aria-hidden={copy === 1 ? "true" : undefined} style={`--brand: ${engine.color}`}>
+              <a href={`/databases#${engine.slug}`} tabindex={copy === 1 ? -1 : undefined}>
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                  <path fill="currentColor" d={engine.logo} />
+                </svg>
+                {engine.name}
+              </a>
+            </li>
+          )),
+        )
+      }
+    </ul>
+  </div>
+</div>
+
+<style>
+  .strip-window {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .strip-track {
+    display: flex;
+    width: max-content;
+    animation: strip 38s linear infinite;
+  }
+
+  .strip-window:hover .strip-track {
+    animation-play-state: paused;
+  }
+
+  .strip-item a {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 28px;
+    color: var(--fg3);
+    font-size: 18px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 0.3s;
+  }
+
+  .strip-item a:hover,
+  .strip-item a:focus-visible {
+    color: var(--fg);
+  }
+
+  .strip-item a:hover svg,
+  .strip-item a:focus-visible svg {
+    color: var(--brand);
+  }
+
+  .strip-item svg {
+    transition: color 0.3s;
+  }
+
+  @keyframes strip {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .strip-window {
+      mask-image: none;
+    }
+
+    .strip-track {
+      flex-wrap: wrap;
+      justify-content: center;
+      width: auto;
+      animation: none;
+    }
+
+    .strip-item[aria-hidden="true"] {
+      display: none;
+    }
+  }
+</style>

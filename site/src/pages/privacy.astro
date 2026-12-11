@@ -4,20 +4,38 @@
 // 0015-credential-profiles.md and 0033-bound-passwords.md (Credential Manager), 0030-website.md (the waitlist)
 // and 0034-site-worker-and-measuring.md (the counting, the cookies and the ad tools).
 // When one of them changes, this page changes with it, and its date.
-import DraftNotice from "../components/DraftNotice.astro";
-import Base from "../layouts/Base.astro";
+import Legal from "../layouts/Legal.astro";
 import { CONTACT, REPOSITORY } from "../links";
+
+const SECTIONS = [
+  { id: "in-brief", title: "In brief" },
+  { id: "who", title: "Who is responsible" },
+  { id: "app", title: "The app" },
+  { id: "website", title: "This website" },
+  { id: "why", title: "Why, under data protection law" },
+  { id: "recipients", title: "Who receives data" },
+  { id: "where", title: "Where data is processed" },
+  { id: "retention", title: "How long data is kept" },
+  { id: "rights", title: "Your choices and rights" },
+  { id: "children", title: "Children" },
+  { id: "security", title: "Security" },
+  { id: "changes", title: "Changes" },
+  { id: "contact", title: "Contact" },
+];
 ---
 
-<Base title="Privacy Policy · Kemable" description="What Kemable and its website send, what they keep, where, and for how long.">
-  <article class="prose-page">
-    <DraftNotice />
-    <h1>Privacy Policy</h1>
-    <p>Last updated 18 November 2026.</p>
+<Legal
+  title="Privacy Policy"
+  description="What Kemable and its website send, what they keep, where, and for how long."
+  updated="10 December 2026"
+  sections={SECTIONS}
+  parent="Legal"
+  numbered
+>
 
     <h2 id="in-brief">In brief</h2>
-    <ul>
-      <li>The app has no account and no telemetry. It talks only to the servers you connect to, and asks GitHub once at launch for a newer version.</li>
+    <ul class="rounded-xl border border-line bg-chrome py-4 pr-5 pl-9!">
+      <li>The app has no account and no telemetry. It talks only to the servers you connect to. Installed from GitHub, it also asks GitHub once at launch for a newer version; installed from the Microsoft Store, the Store updates it.</li>
       <li>Your passwords stay in Windows Credential Manager on your computer. Your queries and data never pass through Kemable.</li>
       <li>The website counts where visitors come from without cookies and without anything that identifies you.</li>
       <li>Cookies, Google Analytics and the Meta Pixel run only if you click <strong>Allow</strong>; <strong>Cookies</strong> at the bottom of every page changes that.</li>
@@ -26,15 +44,27 @@ import { CONTACT, REPOSITORY } from "../links";
 
     <h2 id="who">Who is responsible</h2>
     <p>
-      Kemable and this website are made by Huỳnh Trung Đức, an individual in Vietnam, as a SoleBuilt project. He decides what is collected and why.
+      Kemable and this website are made by SoleBuilt, in Vietnam, which decides what is collected and why.
       Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a> for anything on this page.
     </p>
 
     <h2 id="app">The app</h2>
     <h3>What the app sends</h3>
+    <table>
+      <thead>
+        <tr><th>To</th><th>What is sent</th><th>When</th><th>How to turn it off</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>GitHub</td><td>A request for one file, <code>latest.json</code>. Nothing about you or your data.</td><td>Installed from GitHub: once when Kemable opens, and when you press Check now</td><td>Settings › Updates</td></tr>
+        <tr><td>GitHub</td><td>A download of the new installer</td><td>Installed from GitHub: only when you choose Update</td><td>Do not choose Update</td></tr>
+        <tr><td>Microsoft</td><td>What the Microsoft Store needs to install and update its apps, under Microsoft's own terms</td><td>Installed from the Store</td><td>Install from GitHub instead</td></tr>
+        <tr><td>The servers you connect to</td><td>Your credentials and what you run there</td><td>When you connect and run</td><td>You choose them</td></tr>
+        <tr><td>Kemable, or anyone else</td><td>Nothing: no usage statistics, crash reports, analytics or identifiers</td><td>Never</td><td></td></tr>
+      </tbody>
+    </table>
     <ul>
       <li>
-        <strong>One update check at launch.</strong> When Kemable opens, it asks GitHub for one file, <code>latest.json</code>, from Kemable's latest
+        <strong>One update check at launch, for a GitHub install.</strong> When Kemable installed from GitHub opens, it asks GitHub for one file, <code>latest.json</code>, from Kemable's latest
         release, to learn whether a newer version exists. The request carries nothing about you or your data: no version, no Windows build, no
         identifier. GitHub sees what any download shows it, such as your IP address. You can turn the check off in Settings › Updates. If you choose
         Update, the installer is downloaded from the same GitHub release.
@@ -63,7 +93,8 @@ import { CONTACT, REPOSITORY } from "../links";
       A Firebase key file stays where you keep it; Kemable keeps only its path.
     </p>
     <p>
-      Uninstalling Kemable keeps the data folder unless you tick "Delete the application data". You can delete the folder yourself at any time, and
+      Uninstalling Kemable keeps the data folder: from the Microsoft Store, <code>%USERPROFILE%\.kemable</code>; from GitHub, <code>data</code> beside
+      the app, unless you tick "Delete the application data". You can delete the folder yourself at any time, and
       remove the passwords in Windows Credential Manager (their names end in <code>.Kemable</code>).
     </p>
 
@@ -134,6 +165,7 @@ import { CONTACT, REPOSITORY } from "../links";
       <tbody>
         <tr><td>Cloudflare</td><td>Hosting the website and its database</td><td>Your requests to the website; it stores the counts and the waitlist for Kemable.</td></tr>
         <tr><td>GitHub</td><td>Downloads and the app's update check</td><td>Your download and update requests, with your IP address.</td></tr>
+        <tr><td>Microsoft</td><td>The Microsoft Store, if you install from it</td><td>What the Store needs to install and update Kemable, under <a href="https://privacy.microsoft.com/privacystatement">Microsoft's privacy statement</a>. Kemable gets nothing about you from it beyond the Store's counts of installs.</td></tr>
         <tr><td>Google</td><td>Google Analytics, only if you allow</td><td>Your visit, as described above, under <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</td></tr>
         <tr><td>Meta</td><td>The Meta Pixel, only if you allow</td><td>Your visit and sign-up, under <a href="https://www.facebook.com/privacy/policy/">Meta's privacy policy</a>.</td></tr>
         <tr><td>The servers you connect to</td><td>Your work in the app</td><td>What you run there. You choose them; Kemable never sees it.</td></tr>
@@ -191,5 +223,4 @@ import { CONTACT, REPOSITORY } from "../links";
 
     <h2 id="contact">Contact</h2>
     <p>Questions about this policy: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
-  </article>
-</Base>
+</Legal>

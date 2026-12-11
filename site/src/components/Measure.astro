@@ -27,7 +27,7 @@ const button = "inline-flex h-9 flex-1 cursor-pointer items-center justify-cente
 
 <script>
   import { FIRST_TOUCH_DAYS, GOOGLE_ANALYTICS_ID, META_PIXEL_ID } from "../analytics";
-  import { DOWNLOAD } from "../links";
+  import { isDownload } from "../links";
 
   type Fbq = ((...args: unknown[]) => void) & {
     callMethod?: (...args: unknown[]) => void;
@@ -203,7 +203,7 @@ const button = "inline-flex h-9 flex-1 cursor-pointer items-center justify-cente
       return;
     }
     const link = target?.closest("a");
-    if (link?.href.startsWith(DOWNLOAD)) {
+    if (link && isDownload(link.href)) {
       beacon("download");
       page.gtag?.("event", "file_download", { link_url: link.href });
       page.fbq?.("trackCustom", "Download");

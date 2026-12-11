@@ -11,6 +11,10 @@ export default defineConfig({
   // terms.html, not terms/index.html: Pages serves it at /terms with no redirect.
   build: { format: "file" },
   trailingSlash: "never",
+  // The docs start in English; /docs/vi is the Vietnamese (src/docs.ts).
+  redirects: { "/docs": "/docs/en" },
+  // The docs' code blocks keep the site's own colours in both themes, with no highlighter's.
+  markdown: { syntaxHighlight: false },
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],

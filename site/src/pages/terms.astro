@@ -1,104 +1,162 @@
 ---
 // The terms of using Kemable. The licenses themselves are LICENSE and LICENSING.md in the repository
-// (docs/decisions/0023-licensing.md); this page points to them and never restates them.
-import DraftNotice from "../components/DraftNotice.astro";
-import Base from "../layouts/Base.astro";
+// (docs/decisions/0023-licensing.md); this page points to them and never restates them. What it says the app does
+// is in docs/decisions/0028-updates.md (updates) and 0010, 0017 and 0018 (changes shown before they run).
+import Legal from "../layouts/Legal.astro";
 import { CONTACT, REPOSITORY } from "../links";
+
+const SECTIONS = [
+  { id: "definitions", title: "Definitions" },
+  { id: "accepting", title: "Accepting these terms" },
+  { id: "license", title: "The license" },
+  { id: "trademarks", title: "The name and the logo" },
+  { id: "use", title: "Acceptable use" },
+  { id: "your-data", title: "Your data and your servers" },
+  { id: "privacy", title: "Privacy" },
+  { id: "updates", title: "Updates" },
+  { id: "preview", title: "Preview software" },
+  { id: "support", title: "Support" },
+  { id: "warranty", title: "No warranty" },
+  { id: "liability", title: "Limitation of liability" },
+  { id: "responsibility", title: "Your responsibility" },
+  { id: "ending", title: "Ending" },
+  { id: "changes", title: "Changes" },
+  { id: "law", title: "The law that applies" },
+  { id: "rest", title: "The rest of these terms" },
+  { id: "contact", title: "Contact" },
+];
 ---
 
-<Base title="Terms of Service · Kemable" description="The terms of using Kemable, and the licenses it is offered under.">
-  <article class="prose-page">
-    <DraftNotice />
-    <h1>Terms of Service</h1>
-    <p>Last updated 18 November 2026.</p>
+<Legal
+  title="Terms of Service"
+  description="The terms of using Kemable, and the licenses it is offered under."
+  updated="10 December 2026"
+  sections={SECTIONS}
+  parent="Legal"
+  numbered
+>
+  <h2 id="definitions">Definitions</h2>
+  <ul>
+    <li><strong>Kemable</strong> or <strong>the app</strong>: the Kemable database client for Windows, its installer and its updates.</li>
+    <li><strong>The website</strong>: this website, its pages, its forms and the server behind them.</li>
+    <li><strong>SoleBuilt</strong>: the maker of Kemable and the website, in Vietnam.</li>
+    <li><strong>You</strong>: the person who installs or uses Kemable or visits the website, or the organisation they use it for.</li>
+    <li><strong>Your servers</strong>: the databases, SSH servers and services you connect Kemable to.</li>
+  </ul>
 
-    <p>
-      Kemable is a database client for Windows, made by Huỳnh Trung Đức as a SoleBuilt project. These terms cover the app and this website. By
-      installing or using Kemable you accept them.
-    </p>
+  <h2 id="accepting">Accepting these terms</h2>
+  <p>
+    These terms cover the app and the website. By installing or using Kemable, or using the website, you accept them. If you use Kemable for an
+    organisation, you accept them for it too.
+  </p>
 
-    <h2>The license</h2>
-    <p>
-      Kemable is open source under the <a href={`${REPOSITORY}/blob/main/LICENSE`}>GNU Affero General Public License, version 3 only</a> (AGPL-3.0).
-      You may use, study, change and share it under that license. If you share it, changed or not, or let others use a changed version over a
-      network, you must offer them its source under the same license.
-    </p>
-    <p>
-      Kemable is also offered under a commercial license, for anyone who wants to use it without the AGPL's conditions, for example inside a product
-      whose source stays closed. Its terms are not published yet. <a href={`${REPOSITORY}/blob/main/LICENSING.md`}>LICENSING.md</a> says which
-      license covers what, and how to ask about the commercial one.
-    </p>
-    <p>
-      The libraries and fonts inside the app keep their own licenses. Their notices are installed beside the app, and Settings › About opens them.
-    </p>
+  <h2 id="license">The license</h2>
+  <p>
+    Kemable is open source under the <a href={`${REPOSITORY}/blob/main/LICENSE`}>GNU Affero General Public License, version 3 only</a> (AGPL-3.0). You
+    may use, study, change and share it under that license. If you share it, changed or not, or let others use a changed version over a network, you
+    must offer them its source under the same license.
+  </p>
+  <p>
+    Kemable is also offered under a commercial license, for anyone who wants to use it without the AGPL's conditions, for example inside a product
+    whose source stays closed. Its terms are not published yet. <a href={`${REPOSITORY}/blob/main/LICENSING.md`}>LICENSING.md</a> says which license
+    covers what, and how to ask about the commercial one.
+  </p>
+  <p>The libraries and fonts inside the app keep their own licenses. Their notices are installed beside the app, and Settings › About opens them.</p>
 
-    <h2>The name and the logo</h2>
-    <p>
-      The names Kemable and SoleBuilt and the Kemable icon and logo are not covered by the licenses above. <a
-        href={`${REPOSITORY}/blob/main/TRADEMARKS.md`}>TRADEMARKS.md</a
-      > says how you may use them.
-    </p>
+  <h2 id="trademarks">The name and the logo</h2>
+  <p>
+    The names Kemable and SoleBuilt and the Kemable icon and logo are not covered by the licenses above. <a
+      href={`${REPOSITORY}/blob/main/TRADEMARKS.md`}>TRADEMARKS.md</a
+    > says how you may use them. The names and logos of the databases Kemable opens belong to their owners.
+  </p>
 
-    <h2>Your data and your servers</h2>
-    <p>
-      Kemable connects only to the servers you point it at, with the credentials you give it, and runs the statements you run. You are responsible
-      for having the right to reach those servers and for what you change on them. Kemable shows the statements an edit, an import or a drop will
-      run before it runs them; read them before you confirm. Keep backups of data that matters.
-    </p>
-    <p>What the app sends and keeps is in the <a href="/privacy">Privacy Policy</a>.</p>
+  <h2 id="use">Acceptable use</h2>
+  <p>Do not use Kemable or the website:</p>
+  <ul>
+    <li>to reach a server, a database or data you have no right to reach;</li>
+    <li>to break the law, or someone else's rights;</li>
+    <li>
+      to misuse the website or its forms: automated or false waitlist entries, someone else's email address without their permission, or attempts to
+      break into or overload the website or its database.
+    </li>
+  </ul>
+  <p>Waitlist entries that break this are deleted.</p>
 
-    <h2>Updates</h2>
-    <p>
-      At launch Kemable checks GitHub for a newer version and asks you before installing it. Updates are signed; the app installs only an installer
-      whose signature matches. You can turn the check off in Settings › Updates.
-    </p>
+  <h2 id="your-data">Your data and your servers</h2>
+  <p>
+    Kemable connects only to the servers you point it at, with the credentials you give it, and runs the statements you run. You are responsible for
+    having the right to reach those servers and for what you change on them. Kemable shows the statements an edit, an import or a drop will run
+    before it runs them; read them before you confirm. Keep backups of data that matters.
+  </p>
 
-    <h2>Preview software, support and availability</h2>
-    <p>
-      Kemable is in preview. Features may change or be removed between versions, and some engines are marked as previews in the app. There is no
-      duty to keep any version, feature or this website available. Support is best effort: report a problem on{" "}
-      <a href={`${REPOSITORY}/issues`}>GitHub</a>, and a security problem privately, as the <a href="/security">Security</a> page says.
-    </p>
+  <h2 id="privacy">Privacy</h2>
+  <p>What the app and the website send and keep is in the <a href="/privacy">Privacy Policy</a>, which is part of these terms.</p>
 
-    <h2>Using this website</h2>
-    <p>
-      Do not misuse this website or its forms: no automated or false waitlist entries, no attempts to break into or overload the website or its
-      database, and no entering someone else's email address without their permission. Entries that break this are deleted.
-    </p>
+  <h2 id="updates">Updates</h2>
+  <p>
+    At launch Kemable checks GitHub for a newer version and asks you before installing it. Updates are signed; the app installs only an installer whose
+    signature matches. You can turn the check off in Settings › Updates. A version marked as a critical fix asks to be installed before the app is
+    used again.
+  </p>
 
-    <h2>No warranty</h2>
-    <p>
-      Kemable is provided as is, without any warranty, to the extent the law allows, as section 15 of the AGPL-3.0 says. To the extent the law allows,
-      the author is not liable for any loss or damage from using it, including lost or corrupted data, as section 16 of the AGPL-3.0 says. A
-      commercial license may give other terms.
-    </p>
+  <h2 id="preview">Preview software</h2>
+  <p>
+    Kemable is in preview. Features may change or be removed between versions, and some engines are marked as previews in the app. There is no duty
+    to keep any version, feature or the website available.
+  </p>
 
-    <h2>Ending</h2>
-    <p>
-      You may stop using Kemable at any time by uninstalling it; the Privacy Policy says what stays on your computer. Your rights under the AGPL-3.0
-      end only as its section 8 says, if you break it, and come back as that section says once you stop.
-    </p>
+  <h2 id="support">Support</h2>
+  <p>
+    Kemable is free, and support is best effort, with no promised response time. Report a problem on <a href={`${REPOSITORY}/issues`}>GitHub</a> or
+    write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>; report a security problem privately, as the <a href="/security">Security</a> page says. The{" "}
+    <a href="/docs/en">docs</a> answer most questions.
+  </p>
 
-    <h2>Changes</h2>
-    <p>
-      These terms may change with a new version of the app or of this website. The date above says when they last did, and the history of this page
-      is public in <a href={REPOSITORY}>Kemable's repository</a>. Using Kemable after a change means you accept the new terms; the licenses of a version
-      you already have do not change.
-    </p>
+  <h2 id="warranty">No warranty</h2>
+  <p class="uppercase">
+    To the extent the law allows, Kemable and the website are provided as is, without warranty of any kind, express or implied, including the implied
+    warranties of merchantability and fitness for a particular purpose, as section 15 of the AGPL-3.0 says. The whole risk as to their quality and
+    performance is yours.
+  </p>
 
-    <h2>The law that applies</h2>
-    <p>
-      These terms are governed by the law of Vietnam, and disputes go to the courts of Vietnam. This takes away none of the rights the consumer law
-      of the country you live in gives you and that an agreement cannot remove.
-    </p>
+  <h2 id="liability">Limitation of liability</h2>
+  <p class="uppercase">
+    To the extent the law allows, SoleBuilt is not liable for any damages arising from the use of or inability to use Kemable or the website,
+    including lost or corrupted data, lost profits, or losses caused by statements run on your servers, as section 16 of the AGPL-3.0 says. A
+    commercial license may give other terms.
+  </p>
 
-    <h2>The rest of these terms</h2>
-    <p>
-      If a court finds part of these terms unenforceable, the rest stays in force. These terms, the licenses they name and the{" "}
-      <a href="/privacy">Privacy Policy</a> are the whole agreement between you and Kemable's author about the app and this website.
-    </p>
+  <h2 id="responsibility">Your responsibility</h2>
+  <p>
+    If you use Kemable or the website against these terms or the law, and someone claims against SoleBuilt because of it, you are responsible for
+    that claim and its costs, to the extent the law allows.
+  </p>
 
-    <h2>Contact</h2>
-    <p>Questions about these terms: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
-  </article>
-</Base>
+  <h2 id="ending">Ending</h2>
+  <p>
+    You may stop using Kemable at any time by uninstalling it; the Privacy Policy says what stays on your computer. Your rights under the AGPL-3.0 end
+    only as its section 8 says, if you break it, and come back as that section says once you stop.
+  </p>
+
+  <h2 id="changes">Changes</h2>
+  <p>
+    These terms may change with a new version of the app or of the website. The date above says when they last did, and the history of this page is
+    public in <a href={REPOSITORY}>Kemable's repository</a>. Using Kemable after a change means you accept the new terms; the licenses of a version
+    you already have do not change.
+  </p>
+
+  <h2 id="law">The law that applies</h2>
+  <p>
+    These terms are governed by the law of Vietnam, and disputes go to the courts of Vietnam. This takes away none of the rights the consumer law of
+    the country you live in gives you and that an agreement cannot remove.
+  </p>
+
+  <h2 id="rest">The rest of these terms</h2>
+  <p>
+    If a court finds part of these terms unenforceable, the rest stays in force. Not enforcing a part is not giving it up. These terms, the licenses
+    they name and the <a href="/privacy">Privacy Policy</a> are the whole agreement between you and SoleBuilt about the app and the website.
+  </p>
+
+  <h2 id="contact">Contact</h2>
+  <p>Questions about these terms: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+</Legal>

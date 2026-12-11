@@ -1,0 +1,410 @@
+/* The home page's own styles: the app's window rebuilt in HTML, the section rhythm, and the few
+   animations. Only index.astro imports it, so the Terms and Privacy pages stay small. */
+
+/* ── The app's window, rebuilt ──────────────────────────────────────────────────────────────
+   Its tokens are copied from ui/windows/src/app.css and used only inside .k-app, never for the
+   page around it. When the app's look changes, this block changes with it.
+
+   A piece is drawn at the app's own size, 1em = 16 px of the app, and scales with the box it sits
+   in: .k-fit is a size container, and .k-app's font size is that width divided by --w (the
+   piece's width in the app, in ems). Text stays sharp at every width, with no script. */
+.k-fit {
+  container-type: inline-size;
+}
+
+.k-app {
+  --chrome: #0a0a0a;
+  --canvas: #171717;
+  --raised: #1f1f1f;
+  --muted: #262626;
+  --grid-header: #1c1c1c;
+  --hover: #ffffff0f;
+  --selection: #ffffff1f;
+  --k-line: #ffffff1a;
+  --input: #ffffff26;
+  --grid-line: #ffffff12;
+  --k-fg: #fafafa;
+  --k-fg2: #d4d4d4;
+  --k-muted: #a1a1a1;
+  --k-faint: #5c5c5c;
+  --k-accent: #e5e5e5;
+  --k-on-accent: #171717;
+  --warning: #f2c14e;
+  --warning-soft: #3a2f12;
+  --success: #6ccb5f;
+  --success-soft: #1d3320;
+  --danger: #ff8a80;
+  --edit-changed: #f2c14e33;
+  --conn-blue: #4fa3f7;
+  --conn-green: #54b054;
+  --conn-orange: #f7894a;
+  --syntax-keyword: #c792ea;
+  --syntax-string: #a5d6a7;
+  --syntax-number: #f5b062;
+  --syntax-comment: #6f6f6f;
+  --statement: #ffffff0d;
+  --shadow-dialog: 0 1.5em 3em -0.75em #000000b3, 0 0 0 1px #ffffff1a;
+
+  font-size: calc(100cqw / var(--w, 90));
+  font-family: var(--font-sans);
+  color: var(--k-fg);
+  background: var(--chrome);
+  line-height: 1.35;
+  text-align: left;
+  user-select: none;
+}
+
+:root[data-theme="light"] .k-app {
+  --chrome: #fafafa;
+  --canvas: #ffffff;
+  --raised: #ffffff;
+  --muted: #f5f5f5;
+  --grid-header: #f7f7f7;
+  --hover: #0000000a;
+  --selection: #0a0a0a14;
+  --k-line: #e5e5e5;
+  --input: #d4d4d4;
+  --grid-line: #ededed;
+  --k-fg: #0a0a0a;
+  --k-fg2: #404040;
+  --k-muted: #737373;
+  --k-faint: #a3a3a3;
+  --k-accent: #171717;
+  --k-on-accent: #fafafa;
+  --warning: #8a5300;
+  --warning-soft: #fff4ce;
+  --success: #0f7b0f;
+  --success-soft: #dff6dd;
+  --danger: #c42b1c;
+  --edit-changed: #f2b70038;
+  --conn-blue: #0f6cbd;
+  --conn-green: #107c10;
+  --conn-orange: #ca5010;
+  --syntax-keyword: #8a2bd8;
+  --syntax-string: #0b7a3e;
+  --syntax-number: #b35900;
+  --syntax-comment: #8a8a8a;
+  --statement: #0000000a;
+  --shadow-dialog: 0 1.5em 3em -0.75em #00000040, 0 0 0 1px #0000000d;
+}
+
+.k-app * {
+  box-sizing: border-box;
+}
+
+/* The whole window: 1440 by 900 in the app. */
+.k-window {
+  --w: 90;
+  display: grid;
+  grid-template-rows: 3em minmax(0, 1fr) 1.75em;
+  aspect-ratio: 1440 / 900;
+  overflow: hidden;
+  border-radius: 0.625em;
+}
+
+.k-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0 0.75em;
+  font-size: 0.875em;
+}
+
+.k-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 2.15em;
+  padding: 0 0.75em;
+  border: 1px solid var(--k-line);
+  border-radius: 0.45em;
+  background: var(--canvas);
+  white-space: nowrap;
+}
+
+.k-dot {
+  width: 0.5em;
+  height: 0.5em;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.k-keys {
+  display: inline-flex;
+  gap: 0.25em;
+}
+
+.k-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  padding: 0 0.35em;
+  border: 1px solid var(--k-line);
+  border-radius: 0.3em;
+  font: inherit;
+  font-size: 0.85em;
+  color: var(--k-muted);
+}
+
+.k-side {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--k-line);
+  font-size: 0.875em;
+  min-height: 0;
+}
+
+.k-label {
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--k-fg2);
+}
+
+.k-input {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 2.3em;
+  padding: 0 0.75em;
+  border: 1px solid var(--k-line);
+  border-radius: 0.5em;
+  background: var(--canvas);
+  color: var(--k-faint);
+}
+
+.k-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 2.07em;
+  padding: 0 0.6em;
+  border-radius: 0.4em;
+  white-space: nowrap;
+}
+
+.k-tree-row.is-on {
+  background: var(--selection);
+  font-weight: 600;
+}
+
+.k-count {
+  margin-left: auto;
+  color: var(--k-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.k-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  height: 2.15em;
+  padding: 0 0.7em;
+  border: 1px solid transparent;
+  border-radius: 0.45em;
+  color: var(--k-muted);
+  white-space: nowrap;
+}
+
+.k-tab.is-on {
+  border-color: var(--k-line);
+  background: var(--canvas);
+  color: var(--k-fg);
+  font-weight: 600;
+}
+
+.k-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  height: 2.15em;
+  padding: 0 0.8em;
+  border: 1px solid var(--k-line);
+  border-radius: 0.45em;
+  background: var(--canvas);
+  color: var(--k-fg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.k-btn.is-primary {
+  border-color: transparent;
+  background: var(--k-accent);
+  color: var(--k-on-accent);
+}
+
+.k-btn.is-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.k-btn.is-off {
+  opacity: 0.45;
+}
+
+.k-code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  line-height: 1.43;
+  white-space: pre;
+}
+
+.k-code .kw {
+  color: var(--syntax-keyword);
+}
+
+.k-code .st {
+  color: var(--syntax-string);
+}
+
+.k-code .nu {
+  color: var(--syntax-number);
+}
+
+.k-code .cm {
+  color: var(--syntax-comment);
+}
+
+.k-code .ln {
+  display: inline-block;
+  width: 2em;
+  margin-right: 0.75em;
+  text-align: right;
+  color: var(--k-faint);
+}
+
+.k-grid {
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+}
+
+.k-grid .row {
+  display: flex;
+  height: 2em;
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.k-grid .head {
+  height: 2.3em;
+  background: var(--grid-header);
+  font-weight: 600;
+  color: var(--k-fg2);
+}
+
+.k-grid .cell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 0 0.6em;
+  border-right: 1px solid var(--grid-line);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.k-grid .num {
+  justify-content: flex-end;
+}
+
+.k-grid .rn {
+  justify-content: flex-end;
+  color: var(--k-muted);
+}
+
+.k-grid .changed {
+  background: var(--edit-changed);
+}
+
+.k-grid .picked {
+  outline: 1px solid var(--k-fg2);
+  outline-offset: -1px;
+}
+
+.k-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  height: 1.6em;
+  padding: 0 0.55em;
+  border-radius: 0.4em;
+  background: var(--muted);
+  color: var(--k-fg2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.k-badge.is-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.k-badge.is-success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.k-dialog {
+  overflow: hidden;
+  border-radius: 0.75em;
+  background: var(--raised);
+  box-shadow: var(--shadow-dialog);
+  font-size: 0.875em;
+}
+
+.k-spin {
+  width: 0.9em;
+  height: 0.9em;
+  border: 0.14em solid var(--k-faint);
+  border-top-color: var(--k-fg);
+  border-radius: 50%;
+  animation: k-spin 0.8s linear infinite;
+}
+
+@keyframes k-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── The page around it ─────────────────────────────────────────────────────────────────── */
+
+/* The frame around every big piece of the app: a hairline that fades down, and a soft shadow. */
+.frame {
+  padding: 6px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--line-strong), transparent 75%);
+  box-shadow: 0 40px 120px -30px var(--shot-shadow);
+}
+
+.frame > .k-fit {
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+}
+
+/* Paper of a drawing: the engines' grid. */
+.dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 9%, transparent) 1px, transparent 1.3px);
+  background-size: 16px 16px;
+}
+
+/* Rises into view as it scrolls in, with no script: a browser without scroll timelines shows it
+   at once. Siblings stagger by --i. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry calc(60% + var(--i, 0) * 8%);
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}

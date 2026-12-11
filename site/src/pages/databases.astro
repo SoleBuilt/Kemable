@@ -1,0 +1,144 @@
+---
+// Every engine Kemable connects to, by kind, from src/engines.ts: its mark, what you type to it, one
+// line of what the app does with it, and its setup guide in the docs. The home page's strip links
+// here by each engine's slug.
+import GetKemable from "../components/GetKemable.astro";
+import { CATEGORIES, COMING, ENGINES } from "../engines";
+import Base from "../layouts/Base.astro";
+import { REPOSITORY } from "../links";
+
+const groups = CATEGORIES.map((category) => ({ ...category, engines: ENGINES.filter((engine) => engine.category === category.id) }));
+const card = "group relative flex flex-col gap-3 rounded-2xl border border-line bg-chrome p-6 transition-colors hover:border-line-strong";
+const secondary = "inline-flex h-13 items-center gap-2 rounded-[10px] border border-line-strong px-5.5 font-medium text-fg hover:bg-canvas hover:text-fg";
+---
+
+<Base
+  title="Supported databases · Kemable"
+  description={`Kemable connects to ${ENGINES.map((engine) => engine.name).join(", ")}. What it does with each, and how to set it up.`}
+>
+  <section class="relative px-6 pt-40 pb-16 text-center max-md:pt-32">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-20 left-1/2 h-100 w-200 -translate-x-1/2 opacity-[0.16] blur-2xl"
+      style="background: radial-gradient(closest-side, var(--glow), transparent);"
+    >
+    </div>
+    <div class="relative mx-auto max-w-200">
+      <p class="eyebrow m-0">Databases</p>
+      <h1 class="mt-5 mb-0 text-[clamp(44px,6.4vw,80px)] leading-[0.98] font-semibold tracking-[-0.045em]">Every database Kemable opens.</h1>
+      <p class="mx-auto mt-6 mb-0 max-w-150 text-xl text-balance text-fg2">
+        {ENGINES.length} engines today, all built into the app and free. Find yours, what Kemable does with it, and how to connect.
+      </p>
+      <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+        <GetKemable height={52} />
+        <a href="/docs/en/engines" class={secondary}>Setup guides</a>
+      </div>
+    </div>
+  </section>
+
+  <nav aria-label="Kinds of database" class="sticky top-22 z-10 px-6">
+    <div
+      class="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-line p-1 text-sm backdrop-blur-md"
+      style="background: color-mix(in srgb, var(--bg) 80%, transparent);"
+    >
+      {
+        groups.map((group) => (
+          <a href={`#${group.id}`} class="rounded-lg px-3.5 py-1.5 whitespace-nowrap text-fg2 hover:bg-canvas hover:text-fg">
+            {group.name}
+          </a>
+        ))
+      }
+      <a href="#coming" class="rounded-lg px-3.5 py-1.5 whitespace-nowrap text-fg3 hover:bg-canvas hover:text-fg">Coming</a>
+    </div>
+  </nav>
+
+  <div class="mx-auto flex max-w-300 flex-col gap-24 px-6 pt-20 pb-10">
+    {
+      groups.map((group) => (
+        <section id={group.id} class="scroll-mt-40">
+          <div class="flex items-baseline justify-between gap-6 border-b border-line pb-4">
+            <h2 class="m-0 text-[clamp(26px,2.6vw,34px)] font-semibold tracking-[-0.03em]">{group.name}</h2>
+            <span class="font-mono text-[13px] text-fg3">{group.engines.length}</span>
+          </div>
+          <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {group.engines.map((engine) => (
+              <article id={engine.slug} class={`${card} scroll-mt-40`} style={`--brand: ${engine.color}`}>
+                <div class="flex items-center gap-3.5">
+                  <span class="grid size-11 place-items-center rounded-xl border border-line bg-bg">
+                    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="color: var(--brand)">
+                      <path fill="currentColor" d={engine.logo} />
+                    </svg>
+                  </span>
+                  <span>
+                    <h3 class="m-0 text-lg font-semibold">{engine.name}</h3>
+                    <span class="font-mono text-xs text-fg3">{engine.language}</span>
+                  </span>
+                </div>
+                <p class="m-0 text-[15px] leading-relaxed text-fg3">{engine.line}</p>
+                <a href={`/docs/en/engines#${engine.slug}`} class="mt-auto pt-2 font-mono text-[13px] text-fg2 after:absolute after:inset-0 hover:text-fg">
+                  Setup guide →
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+
+    <section id="coming" class="scroll-mt-40">
+      <div class="flex items-baseline justify-between gap-6 border-b border-line pb-4">
+        <h2 class="m-0 text-[clamp(26px,2.6vw,34px)] font-semibold tracking-[-0.03em]">Coming</h2>
+        <span class="font-mono text-[13px] text-fg3">{COMING.length}</span>
+      </div>
+      <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          COMING.map((engine) => (
+            <article class="flex flex-col gap-3 rounded-2xl border border-dashed border-line-strong p-6 opacity-70">
+              <div class="flex items-center gap-3.5">
+                <span class="grid size-11 place-items-center rounded-xl border border-line text-fg3">
+                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                    <path fill="currentColor" d={engine.logo} />
+                  </svg>
+                </span>
+                <h3 class="m-0 text-lg font-semibold">{engine.name}</h3>
+              </div>
+              <p class="m-0 text-[15px] leading-relaxed text-fg3">{engine.line}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="grid gap-3 md:grid-cols-3">
+      <div class="rounded-2xl border border-line p-6">
+        <h2 class="m-0 text-base font-semibold">Built in, nothing to fetch</h2>
+        <p class="mt-2 mb-0 text-[15px] text-fg3">Every driver is part of the app's Rust core. Nothing downloads the first time you open an engine.</p>
+      </div>
+      <div class="rounded-2xl border border-line p-6">
+        <h2 class="m-0 text-base font-semibold">Through a tunnel or a proxy</h2>
+        <p class="mt-2 mb-0 text-[15px] text-fg3">
+          PostgreSQL, SQL Server and Redis go through an SSH tunnel; every link goes through the proxy that ALL_PROXY or HTTPS_PROXY names. <a
+            href="/docs/en/network"
+            class="text-fg2 underline underline-offset-[3px] hover:text-fg">How</a
+          >
+        </p>
+      </div>
+      <div class="rounded-2xl border border-line p-6">
+        <h2 class="m-0 text-base font-semibold">Missing your database?</h2>
+        <p class="mt-2 mb-0 text-[15px] text-fg3">
+          Ask for it in an <a href={`${REPOSITORY}/issues/new`} class="text-fg2 underline underline-offset-[3px] hover:text-fg">issue on GitHub</a>, with the engine and
+          what you would do with it.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <section class="px-6 py-30 text-center">
+    <h2 class="m-0 text-[clamp(36px,4.6vw,56px)] leading-[1.04] font-semibold tracking-[-0.04em]">Every engine, free.</h2>
+    <p class="mt-4 mb-0 text-lg text-fg3">One download for Windows 10 and 11. macOS and Linux later.</p>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+      <GetKemable height={52} />
+      <a href="/#notify" class={secondary}>macOS and Linux waitlist</a>
+    </div>
+  </section>
+</Base>

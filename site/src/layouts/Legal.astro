@@ -1,0 +1,103 @@
+---
+// The frame of the Terms, the Privacy Policy and the Security page: a breadcrumb, the title and its date, On this page
+// (a column beside the text on a wide screen, a list above it on a narrow one) and the text. Each section is an
+// <h2 id> in the page, listed in `sections` in the same order; `numbered` numbers both, so the list and the text agree.
+import Base from "./Base.astro";
+
+interface Props {
+  title: string;
+  /** The tab's title, when it is not `${title} · Kemable`. */
+  tabTitle?: string;
+  description: string;
+  /** The day the page last changed, as written: "10 December 2026". */
+  updated: string;
+  sections: { id: string; title: string }[];
+  numbered?: boolean;
+  /** The breadcrumb's middle step, such as Legal; none for a page under Home. */
+  parent?: string;
+}
+
+const { title, tabTitle, description, updated, sections, numbered = false, parent } = Astro.props;
+const item = "block border-l border-transparent py-1 pl-3.5 -ml-px text-[13px] text-fg3 transition-colors hover:text-fg2 data-[on]:border-ember data-[on]:text-fg";
+---
+
+<Base title={tabTitle ?? `${title} · Kemable`} description={description}>
+  <div class="mx-auto max-w-300 px-6 pt-30 pb-24">
+    <nav aria-label="Breadcrumb" class="text-[13px] text-fg3">
+      <a href="/" class="text-fg3 hover:text-fg">Home</a>
+      {
+        parent && (
+          <>
+            <span class="mx-1.5">/</span>
+            <span>{parent}</span>
+          </>
+        )
+      }
+      <span class="mx-1.5">/</span><span class="text-fg2" aria-current="page">{title}</span>
+    </nav>
+
+    <div class="mt-6 grid gap-12 lg:grid-cols-[minmax(0,1fr)_15rem]">
+      <article class="max-w-190 min-w-0">
+        <h1 class="m-0 text-[clamp(36px,4.6vw,52px)] leading-[1.05] font-semibold tracking-[-0.035em] text-fg">{title}</h1>
+        <p class="mt-4 mb-0 text-sm text-fg3">Last updated {updated}</p>
+
+        <details class="mt-8 rounded-xl border border-line bg-chrome lg:hidden">
+          <summary class="cursor-pointer list-none px-4 py-3 text-sm font-medium text-fg [&::-webkit-details-marker]:hidden">☰ On this page</summary>
+          <ol class="m-0 list-none border-t border-line px-4 py-3">
+            {
+              sections.map((section, i) => (
+                <li>
+                  <a href={`#${section.id}`} class="block py-1 text-sm text-fg2 hover:text-fg">
+                    {numbered && <span class="mr-1.5 font-mono text-[12px] text-fg3">{i + 1}.</span>}
+                    {section.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </details>
+
+        <div class:list={["prose-doc mt-10", numbered && "legal-numbered"]}>
+          <slot />
+        </div>
+      </article>
+
+      <aside class="max-lg:hidden">
+        <nav class="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6" aria-label="On this page">
+          <p class="eyebrow m-0 mb-3">On this page</p>
+          <ol class="m-0 list-none border-l border-line p-0" data-toc>
+            {
+              sections.map((section, i) => (
+                <li>
+                  <a href={`#${section.id}`} class={item}>
+                    {numbered && <span class="mr-1.5 font-mono text-[11px]">{i + 1}.</span>}
+                    {section.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<script>
+  // On this page marks the section being read: the last one scrolled past the top.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc] a")];
+  const targets = links.map((link) => document.getElementById(link.hash.slice(1)));
+  if (links.length > 0) {
+    let frame = 0;
+    const mark = () => {
+      frame = 0;
+      let on = 0;
+      targets.forEach((target, i) => {
+        if (target && target.getBoundingClientRect().top < 140) on = i;
+      });
+      links.forEach((link, i) => link.toggleAttribute("data-on", i === on));
+    };
+    mark();
+    addEventListener("scroll", () => (frame ||= requestAnimationFrame(mark)), { passive: true });
+  }
+</script>

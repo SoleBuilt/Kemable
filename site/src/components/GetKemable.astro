@@ -1,0 +1,45 @@
+---
+// Every "get the app" on the home page. Once Kemable is on the Microsoft Store (STORE_ID in links.ts),
+// the official badge leads there: the Store installs it with no SmartScreen warning and updates it.
+// Until then a built page shows Download for Windows, to GitHub's installer; `pnpm dev` shows the
+// badge anyway, outlined in ember as unfinished, so the page can be seen as it will be.
+import { RELEASES, STORE, STORE_ID } from "../links";
+
+interface Props {
+  /** The badge's height in px; the button matches it. */
+  height?: number;
+}
+
+const { height = 52 } = Astro.props;
+const badge = STORE_ID !== "" || import.meta.env.DEV;
+// The badge's own proportions (public/ms-store-badge.svg, Microsoft's "Get it from Microsoft").
+const width = Math.round((height * 161) / 44);
+---
+
+{
+  badge ? (
+    <a
+      href={STORE || RELEASES}
+      class:list={[
+        "inline-flex rounded-[7px] transition-[translate,filter] duration-300 hover:-translate-y-px hover:drop-shadow-[0_8px_18px_rgb(255_255_255/0.12)]",
+        { "outline-2 outline-offset-4 outline-ember outline-dashed": STORE_ID === "" },
+      ]}
+      title={STORE_ID === "" ? "Not on the Store yet (STORE_ID in src/links.ts is empty): this badge shows only in pnpm dev" : undefined}
+    >
+      <img src="/ms-store-badge.svg" alt="Download from the Microsoft Store" width={width} height={height} class="block" />
+    </a>
+  ) : (
+    <a
+      href={RELEASES}
+      class="inline-flex items-center gap-2 rounded-[10px] bg-accent px-5.5 font-medium text-on-accent hover:text-on-accent"
+      style={`height: ${height}px`}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </svg>
+      Download for Windows
+    </a>
+  )
+}

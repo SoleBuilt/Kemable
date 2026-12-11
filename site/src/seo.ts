@@ -2,12 +2,14 @@
 // structured data, its questions and answers, and /llms.txt all come from here,
 // so they never say different things. Each answer states what the app does
 // today; when the app changes, the answer changes with it.
+import { ENGINES as ENGINE_LIST } from "./engines";
 import { DOWNLOAD, REPOSITORY } from "./links";
 
 export const NAME = "Kemable";
 export const SUMMARY =
   "A fast, light database client for Windows. Free and open source. It streams millions of rows without a stutter.";
-export const ENGINES = ["SQLite", "PostgreSQL", "Neon", "Supabase", "SQL Server", "Redis", "Cloudflare D1", "RabbitMQ", "Firebase"];
+/** The engines by name, from engines.ts. */
+export const ENGINES = ENGINE_LIST.map((engine) => engine.name);
 export const PLATFORM = "Windows 10 and 11, x64";
 
 export const FAQ: { question: string; answer: string }[] = [
@@ -39,7 +41,7 @@ export const FAQ: { question: string; answer: string }[] = [
   {
     question: "Does Kemable send my data anywhere?",
     answer:
-      "No. Kemable has no account, no server of its own and no telemetry. It connects only to the servers you enter. At launch it asks GitHub once whether a newer version exists, and that check can be turned off.",
+      "No. Kemable has no account, no server of its own and no telemetry. It connects only to the servers you enter. Installed from the Microsoft Store, the Store updates it; installed from GitHub, it asks GitHub once at launch whether a newer version exists, and that check can be turned off.",
   },
   {
     question: "Where does Kemable keep my passwords?",

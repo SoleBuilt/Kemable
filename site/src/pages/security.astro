@@ -1,94 +1,144 @@
 ---
 // How Kemable protects passwords, connections and updates, and how to report a vulnerability. Each claim is the
 // app's behaviour as written down in docs/decisions/0033-bound-passwords.md and 0015-credential-profiles.md
-// (Credential Manager), 0004-engines.md (TLS per engine), 0024-ssh-tunnels.md (host keys), 0028-updates.md
-// (signed updates) and 0034-site-worker-and-measuring.md (the website). How to report lives in SECURITY.md;
-// this page points to it. When one of them changes, this page changes with it, and its date.
-import Base from "../layouts/Base.astro";
-import { CONTACT, REPOSITORY } from "../links";
+// (Credential Manager), 0004-engines.md (TLS per engine), 0024-ssh-tunnels.md (host keys), 0035-proxies.md (proxies),
+// 0028-updates.md (signed updates) and 0034-site-worker-and-measuring.md (the website). How to report lives in
+// SECURITY.md; this page points to it. When one of them changes, this page changes with it, and its date.
+import Legal from "../layouts/Legal.astro";
+import { CONTACT, REPOSITORY, STORE } from "../links";
 
 const advisory = `${REPOSITORY}/security/advisories/new`;
+const SECTIONS = [
+  { id: "connections", title: "Straight to your servers" },
+  { id: "passwords", title: "Passwords" },
+  { id: "ssh", title: "SSH host keys" },
+  { id: "proxies", title: "Proxies" },
+  { id: "changes-you-see", title: "Changes shown first" },
+  { id: "telemetry", title: "What the app sends" },
+  { id: "updates", title: "Signed updates" },
+  { id: "website", title: "This website" },
+  { id: "open-source", title: "Open source" },
+  { id: "report", title: "Report a vulnerability" },
+];
+const related = "mt-3 text-sm text-fg3";
 ---
 
-<Base title="Security · Kemable" description="How Kemable keeps your passwords and connections safe, how its updates are signed, and how to report a vulnerability.">
-  <article class="prose-page">
-    <h1>Security</h1>
-    <p>Last updated 18 November 2026.</p>
-    <p>
-      Kemable holds the keys to your databases, so this page says plainly what it does with them. Every claim here can be checked in{" "}
-      <a href={REPOSITORY}>the source</a>.
-    </p>
+<Legal
+  title="Security"
+  tabTitle="Security · Kemable"
+  description="How Kemable keeps your passwords and connections safe, how its updates are signed, and how to report a vulnerability."
+  updated="10 December 2026"
+  sections={SECTIONS}
+  parent="Legal"
+>
+  <p class="text-lg text-fg2">
+    Kemable holds the keys to your databases, so this page says plainly what it does with them. It has no server of its own: your queries and rows go
+    from your computer to your databases, and nowhere else. Every claim here can be checked in <a href={REPOSITORY}>the source</a>.
+  </p>
 
-    <h2 id="passwords">Passwords stay in Windows Credential Manager</h2>
-    <ul>
-      <li>
-        Passwords, API tokens and SSH passphrases are kept in Windows Credential Manager, protected by Windows under your own account. They are never
-        written to a file or a log.
-      </li>
-      <li>
-        A saved connection's password is sent only to the host, port and user it was saved for. Change any of them and Kemable asks for the password
-        again rather than send it somewhere new. An SSH secret is bound to its SSH server in the same way.
-      </li>
-      <li>
-        On a computer shared by several Windows users, each user's passwords and trusted SSH servers are their own, even when Kemable is installed for
-        everyone.
-      </li>
-    </ul>
+  <h2 id="connections">Your data goes straight to your servers</h2>
+  <ul>
+    <li>Kemable has no server of its own and no account. Queries and rows go between your computer and your database, and nowhere else.</li>
+    <li>
+      Network engines connect with TLS through rustls and the Windows certificate store. Each connection has its TLS setting; <strong>Verify full</strong>{" "}
+      checks the server's certificate against its name. Cloudflare D1, Firebase and Supabase Realtime are reached over HTTPS.
+    </li>
+  </ul>
+  <p class={related}>→ <a href="/docs/en/connect">Connect to a database</a> · <a href="/docs/en/engines">Notes for each engine</a></p>
 
-    <h2 id="connections">Your data goes straight to your servers</h2>
-    <ul>
-      <li>Kemable has no server of its own. Queries and rows go between your computer and your database, and nowhere else.</li>
-      <li>
-        Network engines connect with TLS through rustls and the Windows certificate store. Each connection has its TLS setting; <strong>Verify full</strong>
-        checks the server's certificate against its name. Cloudflare D1, Firebase and Supabase are reached over HTTPS.
-      </li>
-      <li>
-        Through an SSH tunnel, the server's host key is checked against your own <code>known_hosts</code> and Kemable's. A server seen for the first
-        time shows its key's fingerprint and waits for you to trust it. A server whose key has changed is refused, as <code>ssh</code> refuses it.
-      </li>
-    </ul>
+  <h2 id="passwords">Passwords stay in Windows Credential Manager</h2>
+  <ul>
+    <li>
+      Passwords, API tokens and SSH passphrases are kept in Windows Credential Manager, protected by Windows under your own account. They are never
+      written to a file or a log. A Firebase key file stays where you keep it; Kemable keeps only its path.
+    </li>
+    <li>
+      A saved connection's password is sent only to the host, port and user it was saved for. Change any of them and Kemable asks for the password
+      again rather than send it somewhere new. An SSH secret is bound to its SSH server in the same way.
+    </li>
+    <li>
+      On a computer shared by several Windows users, each user's passwords and trusted SSH servers are their own, even when Kemable is installed for
+      everyone.
+    </li>
+    <li>A statement that holds a password is not kept in the query history.</li>
+  </ul>
+  <p class={related}>→ <a href="/docs/en/connect#saved-connections">Saved connections</a> · <a href="/privacy#app">What the app keeps</a></p>
 
-    <h2 id="changes-you-see">Changes are shown before they run</h2>
-    <ul>
-      <li>Edits, imports, drops and truncates show the exact statements they will run before you confirm, and saving edits is all or nothing.</li>
-      <li>The row limit never cancels a statement that writes.</li>
-    </ul>
+  <h2 id="ssh">SSH servers are checked before Kemable signs in</h2>
+  <ul>
+    <li>
+      Through an SSH tunnel, the server's host key is checked against your own <code>known_hosts</code> and Kemable's. A server seen for the first time
+      shows its key's fingerprint and waits for you to trust it.
+    </li>
+    <li>A server whose key has changed is refused, as <code>ssh</code> refuses it, with no button to trust it anyway.</li>
+  </ul>
+  <p class={related}>→ <a href="/docs/en/network#ssh-tunnels">SSH tunnels</a></p>
 
-    <h2 id="telemetry">No telemetry</h2>
-    <p>
-      The app sends no usage statistics, crash reports or identifiers. Its one request of its own is the update check at launch, which carries nothing
-      about you and can be turned off. The <a href="/privacy">Privacy Policy</a> has the details.
-    </p>
+  <h2 id="proxies">A proxy carries bytes, never your secrets</h2>
+  <ul>
+    <li>
+      Through the HTTP proxy that <code>ALL_PROXY</code> or <code>HTTPS_PROXY</code> names, Kemable asks only for a tunnel (<code>CONNECT</code>). TLS
+      runs end to end between Kemable and your server, checked as on a direct link, so the proxy sees neither your data nor your password.
+    </li>
+    <li>A proxy Kemable cannot use, such as <code>socks5://</code>, is reported, never skipped by connecting directly.</li>
+    <li>The proxy's own password is never shown or written anywhere.</li>
+  </ul>
+  <p class={related}>→ <a href="/docs/en/network#http-proxies">HTTP proxies</a></p>
 
-    <h2 id="updates">Updates are signed</h2>
-    <ul>
-      <li>
-        Each installer is built by Kemable's release workflow on GitHub and signed there, with a key that never leaves it. The app installs an update
-        only when its signature matches the key built into the app; anything else is refused.
-      </li>
-      <li>
-        The installer does not carry a Windows code-signing certificate yet, so Windows may warn on the first install. Download Kemable only from its{" "}
-        <a href={`${REPOSITORY}/releases/latest`}>GitHub releases</a>.
-      </li>
-    </ul>
+  <h2 id="changes-you-see">Changes are shown before they run</h2>
+  <ul>
+    <li>Edits, imports, drops and truncates show the exact statements they will run before you confirm, and saving edits is all or nothing.</li>
+    <li>The row limit never cancels a statement that writes, and Kemable never commits or rolls back a transaction you opened.</li>
+  </ul>
+  <p class={related}>→ <a href="/docs/en/editing">Edit rows</a> · <a href="/docs/en/queries#the-row-limit">The row limit</a></p>
 
-    <h2 id="website">This website</h2>
-    <p>
-      The website is served only over HTTPS. It asks for no password. Its database, which holds the visit counts and the waitlist, can be reached only
-      with Kemable's own Cloudflare account.
-    </p>
+  <h2 id="telemetry">The app sends almost nothing</h2>
+  <p>No usage statistics, crash reports or identifiers. This is everything the app sends on its own; installed from the Microsoft Store, it sends nothing, as the Store updates it:</p>
+  <table>
+    <thead>
+      <tr><th>To</th><th>What is sent</th><th>When</th><th>How to turn it off</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>GitHub</td><td>A request for one file, <code>latest.json</code>. Nothing about you or your data.</td><td>Installed from GitHub: once when Kemable opens, and on Check now</td><td>Settings › Updates</td></tr>
+      <tr><td>GitHub</td><td>A download of the new installer</td><td>Installed from GitHub: only when you choose Update</td><td>Do not choose Update</td></tr>
+    </tbody>
+  </table>
+  <p class={related}>→ <a href="/privacy">Privacy Policy</a></p>
 
-    <h2 id="open-source">Open source</h2>
-    <p>
-      Kemable is open source under the AGPL-3.0, so anyone can read how it handles credentials, connections and updates, and build it themselves.
-    </p>
+  <h2 id="updates">Updates are signed</h2>
+  <ul>
+    <li>
+      Each installer is built by Kemable's release workflow on GitHub and signed there, with a key that never leaves it. The app installs an update only
+      when its signature matches the key built into the app; anything else is refused.
+    </li>
+    <li>
+      The Microsoft Store installs and updates its copy of Kemable, signed by Microsoft. The installer on GitHub does not carry a Windows
+      code-signing certificate, so Windows may warn on its first install. Get Kemable only from the <a href={STORE}>Microsoft Store</a> or its{" "}
+      <a href={`${REPOSITORY}/releases/latest`}>GitHub releases</a>.
+    </li>
+  </ul>
+  <p class={related}>→ <a href="/docs/en/install#updates">Updates</a></p>
 
-    <h2 id="report">Report a vulnerability privately</h2>
-    <p>
-      Use GitHub's <a href={advisory}>private vulnerability report</a>, or write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>, in English or
-      Vietnamese. Never open a public issue for a vulnerability. Say what is affected and its version, your Windows version, the steps or a proof of
-      concept, and what an attacker gains; leave real passwords and private data out. The full policy, with what is in scope, is{" "}
-      <a href={`${REPOSITORY}/blob/main/SECURITY.md`}>SECURITY.md</a>. Fixes ship in a new release, so check the latest one first.
-    </p>
-  </article>
-</Base>
+  <h2 id="website">This website is served only over HTTPS</h2>
+  <p>
+    It asks for no password. Its database, which holds the visit counts and the waitlist, can be reached only with Kemable's own Cloudflare account.
+  </p>
+  <p class={related}>→ <a href="/privacy#website">What the website keeps</a></p>
+
+  <h2 id="open-source">Anyone can read the code</h2>
+  <p>
+    Kemable is open source under the AGPL-3.0, so anyone can read how it handles credentials, connections and updates, and build it themselves.
+  </p>
+  <p class={related}>→ <a href={REPOSITORY}>Kemable on GitHub</a></p>
+
+  <h2 id="report">Report a vulnerability privately</h2>
+  <p>
+    Use GitHub's <a href={advisory}>private vulnerability report</a>, or write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>, in English or
+    Vietnamese. Never open a public issue for a vulnerability. Say what is affected and its version, your Windows version, the steps or a proof of
+    concept, and what an attacker gains; leave real passwords and private data out.
+  </p>
+  <p>
+    The full policy, with what is in scope, is <a href={`${REPOSITORY}/blob/main/SECURITY.md`}>SECURITY.md</a>. Fixes ship in a new release, so check
+    the latest one first. Kemable has no bug bounty: reports are thanked, not paid.
+  </p>
+</Legal>

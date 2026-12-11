@@ -79,17 +79,26 @@
   }
 }
 
-/* The Terms and Privacy pages: plain reading text. */
+/* Small parts every page may use, and the reading pages' text (Terms, Privacy, Security, docs). */
 @layer components {
+  /* Small caps above a heading or in a figure's corner. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg3);
+  }
+
   .prose-page {
     max-width: 720px;
     margin: 0 auto;
-    padding: 72px 24px 120px;
+    padding: 136px 24px 120px;
     color: var(--fg2);
     font-size: 16px;
   }
 
-  .prose-page h1 {
+  :is(.prose-page, .prose-doc) h1 {
     margin: 0 0 8px;
     color: var(--fg);
     font-size: 40px;
@@ -98,7 +107,7 @@
     letter-spacing: -0.03em;
   }
 
-  .prose-page h2 {
+  :is(.prose-page, .prose-doc) h2 {
     margin: 40px 0 8px;
     color: var(--fg);
     font-size: 20px;
@@ -106,7 +115,7 @@
     letter-spacing: -0.01em;
   }
 
-  .prose-page h3 {
+  :is(.prose-page, .prose-doc) h3 {
     margin: 28px 0 8px;
     color: var(--fg);
     font-size: 17px;
@@ -114,7 +123,7 @@
   }
 
   /* Wide tables scroll inside the page, never the page itself. */
-  .prose-page table {
+  :is(.prose-page, .prose-doc) table {
     display: block;
     max-width: 100%;
     overflow-x: auto;
@@ -123,46 +132,126 @@
     font-size: 14px;
   }
 
-  .prose-page th,
-  .prose-page td {
+  :is(.prose-page, .prose-doc) th,
+  :is(.prose-page, .prose-doc) td {
     padding: 8px 12px 8px 0;
     border-bottom: 1px solid var(--line);
     text-align: left;
     vertical-align: top;
   }
 
-  .prose-page th {
+  :is(.prose-page, .prose-doc) th {
     color: var(--fg);
     font-weight: 600;
   }
 
-  .prose-page p,
-  .prose-page ul {
+  :is(.prose-page, .prose-doc) p,
+  :is(.prose-page, .prose-doc) ul {
     margin: 0 0 14px;
   }
 
-  .prose-page ul {
+  :is(.prose-page, .prose-doc) ul {
     padding-left: 20px;
     list-style: disc;
   }
 
-  .prose-page li {
+  :is(.prose-page, .prose-doc) li {
     margin: 0 0 6px;
   }
 
-  .prose-page a {
+  :is(.prose-page, .prose-doc) a {
     color: var(--fg);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
-  .prose-page code {
+  :is(.prose-page, .prose-doc) code {
     font-family: var(--font-mono);
     font-size: 14px;
   }
 
-  .prose-page strong {
+  :is(.prose-page, .prose-doc) strong {
     color: var(--fg);
     font-weight: 600;
+  }
+
+  /* The docs' own: a little more room, numbered steps, code blocks, keys and notes. */
+  .prose-doc {
+    color: var(--fg2);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .prose-doc h2 {
+    margin-top: 48px;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+    scroll-margin-top: 100px;
+  }
+
+  .prose-doc h3 {
+    scroll-margin-top: 100px;
+  }
+
+  .prose-doc ol {
+    margin: 0 0 14px;
+    padding-left: 22px;
+    list-style: decimal;
+  }
+
+  .prose-doc :not(pre) > code {
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--canvas);
+    font-size: 13.5px;
+  }
+
+  .prose-doc pre {
+    margin: 0 0 18px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--chrome) !important;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  .prose-doc pre code {
+    color: var(--fg2);
+  }
+
+  .prose-doc blockquote {
+    margin: 0 0 18px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ember);
+    border-radius: 8px;
+    background: var(--chrome);
+  }
+
+  .prose-doc blockquote p:last-child {
+    margin-bottom: 0;
+  }
+
+  .prose-doc table {
+    width: 100%;
+  }
+
+  /* The Terms and the Privacy Policy number their sections, as their On this page does (Legal.astro). */
+  .legal-numbered {
+    counter-reset: section;
+  }
+
+  .legal-numbered h2::before {
+    counter-increment: section;
+    content: counter(section) ". ";
+    color: var(--fg3);
+    font-weight: 500;
+  }
+
+  .prose-doc > :first-child {
+    margin-top: 0;
   }
 }

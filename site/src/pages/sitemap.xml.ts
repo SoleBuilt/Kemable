@@ -1,8 +1,16 @@
-// The site's pages for search engines. Every page is listed here by hand: there
-// are four, and a sitemap package would be a dependency for one file.
+// The site's pages for search engines. The pages are listed here by hand, the docs from their table of
+// contents (src/docs.ts): a sitemap package would be a dependency for one file.
 import type { APIRoute } from "astro";
+import { DOC_PAGES, docPath, LANGS } from "../docs";
 
-const PAGES = ["/", "/terms", "/privacy", "/security"];
+const PAGES = [
+  "/",
+  "/databases",
+  "/security",
+  "/privacy",
+  "/terms",
+  ...LANGS.flatMap((lang) => DOC_PAGES.map((doc) => docPath(lang, doc.slug))),
+];
 
 export const GET: APIRoute = ({ site }) => {
   const urls = PAGES.map((path) => `  <url><loc>${new URL(path, site).href}</loc></url>`).join("\n");

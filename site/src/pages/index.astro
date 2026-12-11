@@ -1,54 +1,34 @@
 ---
+// The home page. Each section answers the next question a visitor has, in order: what is it, is it
+// really fast, can I trust it with my data, is it quick to use, does it speak to my database, is it
+// safe, when on my system, and then the last call. Each shows a piece of the app rebuilt in HTML
+// (src/styles/home.css, .k-app), never a picture of one; every number is measured, its source named
+// beside it. AGENTS.md, The home page, has the rules.
+import EngineStrip from "../components/EngineStrip.astro";
+import GetKemable from "../components/GetKemable.astro";
+import Engines from "../components/home/Engines";
+import Palette from "../components/home/Palette";
+import RunDemo from "../components/home/RunDemo";
+import SafeDemo from "../components/home/SafeDemo";
+import SortRace from "../components/home/SortRace";
 import Base from "../layouts/Base.astro";
-import { DOWNLOAD, REPOSITORY } from "../links";
-import { ENGINES as engines, FAQ, structuredData } from "../seo";
+import { RELEASES, REPOSITORY } from "../links";
+import { FAQ, structuredData } from "../seo";
+import "../styles/home.css";
 
-const measured = [
+// Measured in release builds (docs/roadmap.md, Phase 1 and the UX backlog; seo.ts's FAQ).
+const facts = [
   { value: "2 ms", label: "to the first page of a 300,000-row join" },
   { value: "1.07 s", label: "to stream 2,000,000 rows into the grid" },
-  { value: "0.13 s", label: "to sort them by a number" },
 ];
 
-const features = [
-  {
-    tag: "Edit",
-    title: ["Change cells.", "Read the SQL.", "Then save."],
-    text: "Every edit shows the exact statements first, and saves all or nothing.",
-    image: "/preview.webp",
-    alt: "The Save 3 changes dialog lists three UPDATE statements",
-    imageFirst: false,
-    shadow: "#000000",
-  },
-  {
-    tag: "Ctrl K",
-    title: ["Keyboard first."],
-    text: "Every connection and command, one shortcut away.",
-    image: "/palette.webp",
-    alt: "The command palette lists new query, connection, file and settings commands",
-    imageFirst: true,
-    shadow: "#000000",
-  },
-  {
-    tag: "Light or dark",
-    title: ["Quiet frame.", "Loud data."],
-    text: "Black and white, so the only thing that stands out is your data.",
-    image: "/hero-light.webp",
-    alt: "Kemable in its light theme showing a query and its result",
-    imageFirst: false,
-    shadow: "#00000066",
-  },
-];
 
-const cards = [
-  { title: "Live tabs", text: "NOTIFY, pub/sub, Realtime and queues, as rows.", icon: "live" },
-  { title: "SSH tunnels", text: "Password or key, with the host checked.", icon: "ssh" },
-  { title: "Passwords stay put", text: "In Windows Credential Manager, never in a file.", icon: "lock" },
-  { title: "A safe row limit", text: "It never cancels a statement that writes.", icon: "limit" },
-];
-
-const primary =
-  "inline-flex h-12 items-center gap-2 rounded-[10px] bg-accent px-5.5 font-medium text-on-accent hover:text-on-accent";
-const secondary = "inline-flex h-12 items-center rounded-[10px] border border-line-strong px-5.5 font-medium text-fg hover:text-fg";
+const h2 = "m-0 font-semibold leading-[1.04] tracking-[-0.04em]";
+const lede = "m-0 text-lg text-fg3";
+const wrap = "mx-auto w-full max-w-300 px-6";
+const section = "py-35 max-md:py-24";
+const secondary =
+  "inline-flex h-13 items-center gap-2 rounded-[10px] border border-line-strong px-5.5 font-medium text-fg hover:bg-canvas hover:text-fg";
 const field = "h-12 rounded-[10px] border border-line-strong bg-chrome px-4 text-base text-fg outline-none focus-visible:border-fg3";
 const label = "flex flex-col gap-1.5 text-[13px] text-fg3";
 const landingFields = ["utm_source", "utm_medium", "utm_campaign", "gclid", "fbclid", "msclkid", "referrer"];
@@ -59,6 +39,25 @@ const systems = [
 ];
 const toggle =
   "group flex h-12 cursor-pointer select-none items-center justify-center gap-2.5 rounded-[10px] border border-line-strong text-base font-medium text-fg2 hover:text-fg has-checked:border-fg3 has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ember";
+const meta = "not-first:before:mx-2.5 not-first:before:text-line-strong not-first:before:content-['|']";
+
+// The table tab of the edit steps: the rows of the app's own screenshot (public/preview.webp).
+const orders = [
+  [1, 37, 2, 1, 129, "paid"],
+  [2, 74, 9, 2, 318, "shipped"],
+  [3, 111, 7, 3, 96, "delivered"],
+  [4, 148, 12, 4, 356, "pending"],
+  [5, 185, 4, 3, 28, "paid"],
+  [6, 222, 14, 1, 90, "shipped"],
+  [7, 259, 1, 2, 192, "delivered"],
+  [8, 296, 11, 3, 216, "paid"],
+  [9, 334, 4, 2, 358, "paid"],
+] as const;
+// Cells edited in the steps: [row id, column index].
+const changed = new Set(["3:5", "5:3", "9:5"]);
+const ordersHead = ["id", "customer_id", "product_id", "quantity", "total", "status"];
+const ordersWidths = ["3.6em", "7.6em", "7.2em", "5.6em", "4.6em", "6.6em"];
+
 ---
 
 <Base
@@ -66,152 +65,260 @@ const toggle =
   description="Stream millions of rows without a stutter. A free, open-source database client for Windows: SQLite, PostgreSQL, SQL Server, Redis, Cloudflare D1 and more."
   structured={structuredData(Astro.site ?? new URL(Astro.url.origin))}
 >
-  <section class="relative px-6 pt-28 text-center">
+  <!-- 01 · What is it: one promise, and the app doing it. -->
+  <section class="relative pt-40 text-center max-md:pt-32">
     <div
       aria-hidden="true"
-      class="absolute left-1/2 top-105 h-130 w-275 -translate-x-1/2 opacity-[0.22] blur-2xl"
+      class="pointer-events-none absolute top-110 left-1/2 h-150 w-275 -translate-x-1/2 opacity-[0.2] blur-2xl"
       style="background: radial-gradient(closest-side, var(--glow), transparent);"
     >
     </div>
-    <div class="relative mx-auto flex max-w-240 flex-col items-center gap-5.5">
-      <a
-        href={DOWNLOAD}
-        class="inline-flex items-center gap-2 rounded-full border border-line-strong py-1.25 pl-1.5 pr-3 text-[13px] text-fg2"
-      >
+    <div class={`relative ${wrap}`}>
+      <a href={RELEASES} class="inline-flex items-center gap-2 rounded-full border border-line-strong py-1.25 pr-3 pl-1.5 text-[13px] text-fg2">
         <span class="rounded-full bg-ember px-2 py-px text-xs font-semibold text-[#0a0a0a]">New</span>
         Preview 0.1 for Windows is out →
       </a>
-      <h1 class="m-0 text-[clamp(48px,8vw,96px)] font-semibold leading-[0.98] tracking-[-0.045em]">Fast is the feature.</h1>
-      <p class="m-0 max-w-140 text-xl text-fg2">The database client that streams millions of rows without a stutter.</p>
-      <div class="mt-1.5 flex flex-wrap justify-center gap-3">
-        <a href={DOWNLOAD} class={primary}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-            ><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg
+      <h1 class="mx-auto mt-6 mb-0 max-w-245 text-[clamp(52px,8.4vw,108px)] leading-[0.96] font-semibold tracking-[-0.05em]">
+        Fast is the <span class="bg-[linear-gradient(100deg,var(--fg)_15%,var(--ember))] bg-clip-text pr-[0.04em] text-transparent">feature.</span>
+      </h1>
+      <p class="mx-auto mt-6 mb-0 max-w-170 text-xl text-balance text-fg2">The database client that streams millions of rows without a stutter.</p>
+      <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+        <GetKemable height={52} />
+        <a href={REPOSITORY} class={secondary}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+            ><path
+              d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"
+            ></path></svg
           >
-          Download for Windows
+          Star on GitHub
         </a>
-        <a href={REPOSITORY} class={secondary}>Star on GitHub</a>
       </div>
-      <p class="m-0 text-[13px] text-fg3">
-        Free and open source · Windows x64 · <a href="#notify" class="text-fg3 underline underline-offset-[3px] hover:text-fg">macOS and Linux later</a>
+      <p class="mt-4.5 mb-0 flex flex-wrap justify-center font-mono text-[13px] text-fg3">
+        <span class={meta}>v0.1</span><span class={meta}>Windows 10 &amp; 11</span><span class={meta}>Free and open source</span><span class={meta}
+          >No telemetry</span
+        >
+      </p>
+
+      <div class="mx-auto mt-18 max-w-290">
+        <RunDemo client:visible />
+      </div>
+
+      <div id="engines" class="mt-16 scroll-mt-28">
+        <EngineStrip />
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · Is it really fast: the numbers, and a race against Kemable's own earlier sort. -->
+  <section id="features" class={`${section} scroll-mt-20`}>
+    <div class={`${wrap} grid items-center gap-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]`}>
+      <div class="reveal">
+        <p class="eyebrow m-0">Speed</p>
+        <h2 class={`${h2} mt-4 text-[clamp(34px,4.4vw,54px)]`}>
+          Two million rows.<span class="block text-fg3">Nothing to wait for.</span>
+        </h2>
+        <p class={`${lede} mt-5 max-w-115`}>
+          One Rust core reads, packs and sorts the rows. The window draws only the ones on screen, so the grid never stutters.
+        </p>
+        <dl class="mt-10 mb-0 flex flex-wrap gap-x-12 gap-y-6">
+          {
+            facts.map(({ value, label }) => (
+              <div>
+                <dt class="text-[44px] leading-none font-semibold tracking-[-0.04em] tabular-nums">{value}</dt>
+                <dd class="m-0 mt-2 max-w-52 text-sm text-fg3">{label}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+      <div class="reveal rounded-2xl border border-line bg-chrome p-8 max-md:p-6" style="--i: 1">
+        <SortRace client:visible />
+        <p class="mt-8 mb-0 font-mono text-xs leading-relaxed text-fg3">Release builds, the same test before and after the sort by keys.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · Can I trust it with my data: three steps of one edit, text and app trading sides. -->
+  <section class={section}>
+    <div class={wrap}>
+      <div class="reveal mx-auto max-w-250 text-center">
+        <p class="eyebrow m-0">Edit</p>
+        <h2 class={`${h2} mt-4 text-[clamp(40px,5.4vw,68px)]`}>Change cells. Read the SQL.<span class="block text-fg3">Then save.</span></h2>
+      </div>
+
+      <div class="mt-24 flex flex-col gap-32 max-md:gap-20">
+        <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+          <div class="reveal">
+            <span class="grid size-8 place-items-center rounded-full border border-line-strong font-mono text-xs">1</span>
+            <h3 class="mt-5 mb-0 text-[clamp(24px,2.4vw,32px)] leading-tight font-semibold tracking-[-0.03em]">Edit in the grid.</h3>
+            <p class={`${lede} mt-3`}>Double-click a cell and type. Changed cells stay marked until you save or discard them.</p>
+          </div>
+          <div class="reveal frame" style="--i: 1">
+            <div class="k-fit">
+              <div class="k-app" style="--w: 52" role="img" aria-label="The orders table with three changed cells">
+                <div class="k-bar" style="height: 2.75em; border-bottom: 1px solid var(--k-line)">
+                  <span class="k-tab is-on">orders <span style="color: var(--k-muted); font-weight: 400">300,000</span></span>
+                  <span style="flex: 1"></span>
+                  <span class="k-badge"><span class="k-dot"></span> 3 changed</span>
+                  <span class="k-btn">Discard</span>
+                  <span class="k-btn is-primary">Preview &amp; save</span>
+                </div>
+                <div class="k-grid" style="background: var(--canvas)">
+                  <div class="row head">
+                    <span class="cell rn" style="width: 2.6em"></span>
+                    {ordersHead.map((name, c) => <span class="cell" style={`width: ${ordersWidths[c]}`}>{name}</span>)}
+                  </div>
+                  {
+                    orders.map((row) => (
+                      <div class="row">
+                        <span class="cell rn" style="width: 2.6em">
+                          {row[0]}
+                        </span>
+                        {row.map((value, c) => (
+                          <span
+                            class:list={["cell", { num: typeof value === "number", changed: changed.has(`${row[0]}:${c}`), picked: row[0] === 9 && c === 5 }]}
+                            style={`width: ${ordersWidths[c]}`}
+                          >
+                            {value}
+                          </span>
+                        ))}
+                      </div>
+                    ))
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
+          <div class="reveal order-2 lg:order-1 frame" style="--i: 1">
+            <div class="k-fit">
+              <div class="k-app" style="--w: 47.5; padding: 0" role="img" aria-label="The Save 3 changes dialog lists the three UPDATE statements it will run">
+                <div class="k-dialog" style="font-size: 0.875em; border-radius: 0">
+                  <div style="display: flex; padding: 1em 1.4em; border-bottom: 1px solid var(--k-line); font-weight: 600; font-size: 1.15em">
+                    Save 3 changes<span style="margin-left: auto; color: var(--k-muted)">✕</span>
+                  </div>
+                  <div style="padding: 1.2em 1.4em">
+                    <p style="margin: 0 0 1em; color: var(--k-fg2)">
+                      These statements run in one transaction. If one fails, or names a row that is gone, none of them are saved.
+                    </p>
+                    <div class="k-code" style="padding: 1em; border: 1px solid var(--k-line); border-radius: 0.6em; background: var(--canvas); font-size: 0.95em">
+                      <div><span class="kw">UPDATE</span> "main"."orders" <span class="kw">SET</span> "status" = <span class="st">'delivered'</span> <span class="kw">WHERE</span> "id" = <span class="nu">3</span>;</div>
+                      <div><span class="kw">UPDATE</span> "main"."orders" <span class="kw">SET</span> "quantity" = <span class="nu">3</span> <span class="kw">WHERE</span> "id" = <span class="nu">5</span>;</div>
+                      <div><span class="kw">UPDATE</span> "main"."orders" <span class="kw">SET</span> "status" = <span class="st">'paid'</span> <span class="kw">WHERE</span> "id" = <span class="nu">9</span>;</div>
+                    </div>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.8em; padding: 1em 1.4em; border-top: 1px solid var(--k-line); background: var(--chrome)">
+                    <span class="k-btn is-ghost">Copy SQL</span>
+                    <span style="flex: 1"></span>
+                    <span class="k-btn is-ghost">Back to the edits</span>
+                    <span class="k-btn is-primary">Save 3 changes</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="reveal order-1 lg:order-2">
+            <span class="grid size-8 place-items-center rounded-full border border-line-strong font-mono text-xs">2</span>
+            <h3 class="mt-5 mb-0 text-[clamp(24px,2.4vw,32px)] leading-tight font-semibold tracking-[-0.03em]">Read every statement.</h3>
+            <p class={`${lede} mt-3`}>Before anything is written, Kemable shows the exact SQL it will run, ready to copy.</p>
+          </div>
+        </div>
+
+        <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+          <div class="reveal">
+            <span class="grid size-8 place-items-center rounded-full border border-line-strong font-mono text-xs">3</span>
+            <h3 class="mt-5 mb-0 text-[clamp(24px,2.4vw,32px)] leading-tight font-semibold tracking-[-0.03em]">All or nothing.</h3>
+            <p class={`${lede} mt-3`}>
+              The edits save together or not at all. Inside a transaction you opened yourself, they save under a savepoint, and your transaction stays yours to
+              commit.
+            </p>
+          </div>
+          <div class="reveal frame" style="--i: 1">
+            <div class="k-fit">
+              <div class="k-app" style="--w: 47.5; padding: 1.2em 0; background: var(--canvas)" role="img" aria-label="Inside the user's own transaction, the edits run between SAVEPOINT and RELEASE SAVEPOINT">
+                <div class="k-code">
+                  <div><span class="ln">1</span><span class="kw">begin</span>;</div>
+                  <div><span class="ln">2</span><span class="kw">update</span> stock <span class="kw">set</span> qty = qty - <span class="nu">1</span> <span class="kw">where</span> sku = <span class="st">'A1'</span>;</div>
+                  <div><span class="ln">3</span></div>
+                  <div><span class="ln"></span><span class="cm">-- Save 3 changes, PostgreSQL, inside your block:</span></div>
+                  <div style="background: var(--statement)"><span class="ln"></span><span class="kw">SAVEPOINT</span> kemable_edit_0;</div>
+                  <div style="background: var(--statement)"><span class="ln"></span><span class="kw">UPDATE</span> "public"."orders" <span class="kw">SET</span> … <span class="cm">-- ×3</span></div>
+                  <div style="background: var(--statement)"><span class="ln"></span><span class="kw">RELEASE SAVEPOINT</span> kemable_edit_0;</div>
+                  <div><span class="ln"></span><span class="cm">-- one fails: ROLLBACK TO SAVEPOINT, and your block goes on</span></div>
+                  <div><span class="ln">4</span><span class="kw">commit</span>; <span class="cm">-- when you choose</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · Is it quick to use: Ctrl+K, typing on its own. -->
+  <section class={section}>
+    <div class={`${wrap} grid items-center gap-16 lg:grid-cols-2`}>
+      <div class="reveal">
+        <p class="eyebrow m-0">Ctrl K</p>
+        <h2 class={`${h2} mt-4 text-[clamp(30px,3.4vw,42px)]`}>Keyboard first.<span class="block text-fg3">Every command, one shortcut away.</span></h2>
+        <dl class="mt-10 mb-0 grid max-w-110 grid-cols-[auto_1fr] gap-x-6 gap-y-3.5 text-[15px]">
+          {
+            [
+              ["Ctrl Enter", "Run the statement under the cursor"],
+              ["Ctrl Alt Enter", "Run it without the row limit"],
+              ["Ctrl Alt I", "Show the row in a side pane"],
+              ["Ctrl R", "Refresh the object tree"],
+              ["Ctrl Shift D", "Save this query"],
+            ].map(([keys, what]) => (
+              <>
+                <dt class="flex gap-1">
+                  {keys.split(" ").map((key) => (
+                    <kbd class="inline-grid h-6.5 min-w-6.5 place-items-center rounded-md border border-line-strong px-1.5 font-mono text-xs text-fg2">{key}</kbd>
+                  ))}
+                </dt>
+                <dd class="m-0 self-center text-fg3">{what}</dd>
+              </>
+            ))
+          }
+        </dl>
+      </div>
+      <div class="reveal frame" style="--i: 1">
+        <Palette client:visible />
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · Does it speak to my database: a technical drawing, one figure per engine, each playing. -->
+  <section id="engines-drawing" class={section}>
+    <div class={wrap}>
+      <Engines client:visible />
+    </div>
+  </section>
+
+  <!-- 06 · Is it safe: one paragraph of phrases to pick, the app answering beside it. -->
+  <section id="safe" class={section}>
+    <div class={wrap}>
+      <div class="reveal">
+        <SafeDemo client:visible />
+      </div>
+      <p class="mt-10 mb-0 font-mono text-[13px] text-fg3">
+        Every claim can be checked in the source. <a href="/security" class="text-fg2 underline underline-offset-[3px] hover:text-fg">How Kemable keeps you safe →</a>
       </p>
     </div>
+  </section>
 
-    <div class="relative mx-auto mt-16 max-w-290">
-      <div class="rounded-[14px] p-1.5" style="background: linear-gradient(180deg, var(--line-strong), transparent 70%);">
-        <video
-          autoplay
-          muted
-          loop
-          playsinline
-          width="1440"
-          height="900"
-          poster="/demo-poster.webp"
-          aria-label="Kemable runs a query that returns two million rows and scrolls through them"
-          class="block h-auto w-full rounded-[10px] border border-line-strong bg-[#0a0a0a] shadow-[0_40px_120px_-30px_#000000]"
-        >
-          <!-- H.264 only: a VP9 webm failed in GPUs' decoders (Chrome, Edge), and a
-               source that fails while playing never falls back to the next one. -->
-          <source src="/kemable-demo.mp4" type="video/mp4" />
-        </video>
+  <!-- 07 · When on my system: the waitlist. -->
+  <section id="notify" class={`${section} scroll-mt-8`}>
+    <div class={`${wrap} grid items-center gap-14 lg:grid-cols-2`}>
+      <div class="reveal">
+        <p class="eyebrow m-0">macOS and Linux</p>
+        <h2 class={`${h2} mt-4 text-[clamp(34px,4vw,48px)]`}>On a Mac, or on Linux?<span class="block text-fg3">One email when it's ready.</span></h2>
+        <p class={`${lede} mt-5 max-w-115`}>The same core, with a window made for each system. Leave your name and email, pick the systems you want, and we write once.</p>
       </div>
-    </div>
-  </section>
-
-  <section id="engines" class="px-6 pt-14">
-    <div class="mx-auto flex max-w-275 flex-wrap items-center justify-center gap-x-9 gap-y-3 text-[17px] font-medium text-fg3">
-      <span class="text-[13px] font-normal">Works with</span>
-      {engines.map((engine) => <span>{engine}</span>)}
-    </div>
-  </section>
-
-  <section aria-label="Measured" class="px-6 py-24">
-    <div
-      class="mx-auto grid max-w-275 gap-px overflow-hidden rounded-2xl border border-line bg-line"
-      style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));"
-    >
-      {
-        measured.map(({ value, label }) => (
-          <div class="flex flex-col gap-1 bg-bg p-8">
-            <span class="text-[52px] font-semibold tracking-[-0.04em] tabular-nums">{value}</span>
-            <span class="text-[15px] text-fg3">{label}</span>
-          </div>
-        ))
-      }
-    </div>
-  </section>
-
-  <section id="features" class="flex flex-col gap-30 px-6">
-    {
-      features.map((feature) => (
-        <div class:list={["mx-auto flex w-full max-w-290 items-center gap-12", feature.imageFirst ? "flex-wrap-reverse" : "flex-wrap"]}>
-          <div class="flex flex-[1_1_300px] flex-col gap-3.5">
-            <span class="font-mono text-[13px] text-ember">{feature.tag}</span>
-            <h2 class="m-0 text-[44px] font-semibold leading-[1.05] tracking-[-0.035em]">
-              {feature.title.map((line, index) => (index === 0 ? line : [<br />, line]))}
-            </h2>
-            <p class="m-0 text-lg text-fg2">{feature.text}</p>
-          </div>
-          {/* Left of the text when imageFirst; below it, as in the design, once they wrap. */}
-          <img
-            src={feature.image}
-            alt={feature.alt}
-            width="1440"
-            height="900"
-            loading="lazy"
-            decoding="async"
-            class:list={["h-auto w-full min-w-0 flex-[2_1_560px] rounded-xl border border-line-strong", { "order-first": feature.imageFirst }]}
-            style={`box-shadow: 0 30px 80px -30px ${feature.shadow};`}
-          />
-        </div>
-      ))
-    }
-  </section>
-
-  <section class="px-6 pt-35">
-    <div class="mx-auto grid max-w-290 gap-3" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));">
-      {
-        cards.map((card) => (
-          <div class="flex flex-col gap-2 rounded-[14px] border border-line bg-chrome p-6">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--ember)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              {card.icon === "live" && <path d="M2 12h3l3-8 4 16 3-8h7" />}
-              {card.icon === "ssh" && [<path d="M4 17l6-6-6-6" />, <path d="M12 19h8" />]}
-              {card.icon === "lock" && [<rect x="4" y="11" width="16" height="10" rx="2" />, <path d="M8 11V7a4 4 0 0 1 8 0v4" />]}
-              {card.icon === "limit" && [<path d="M12 3v18" />, <path d="M3 12h18" />, <rect x="3" y="3" width="18" height="18" rx="2" />]}
-            </svg>
-            <h3 class="m-0 text-base font-semibold">{card.title}</h3>
-            <p class="m-0 text-sm text-fg3">{card.text}</p>
-          </div>
-        ))
-      }
-    </div>
-  </section>
-
-  <section id="questions" class="px-6 pt-35">
-    <div class="mx-auto flex max-w-215 flex-col gap-8">
-      <h2 class="m-0 text-center text-[44px] font-semibold leading-[1.05] tracking-[-0.035em]">Questions</h2>
-      <div class="border-t border-line">
-        {
-          FAQ.map(({ question, answer }) => (
-            <details class="group border-b border-line">
-              <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-medium [&::-webkit-details-marker]:hidden">
-                <h3 class="m-0 text-lg font-medium">{question}</h3>
-                <span aria-hidden="true" class="text-2xl leading-none text-fg3 transition-transform group-open:rotate-45">+</span>
-              </summary>
-              <p class="m-0 pb-6 text-[17px] leading-relaxed text-fg2">{answer}</p>
-            </details>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section id="notify" class="scroll-mt-8 px-6 pt-35">
-    <div class="mx-auto flex max-w-160 flex-col items-center gap-5 text-center">
-      <h2 class="m-0 text-[44px] font-semibold leading-[1.05] tracking-[-0.035em]">Join the Waitlist MacOS and Linux.</h2>
-      <p class="m-0 text-lg text-fg2">Leave your name and email, and pick the systems you want. We write once, when each is ready.</p>
       <!-- A plain form that works without JavaScript: each ticked system is sent as `os` (worker/index.ts). -->
-      <form id="waitlist" method="post" action="/api/waitlist" class="relative mt-2 flex w-full max-w-110 flex-col gap-4 text-left">
+      <form id="waitlist" method="post" action="/api/waitlist" class="reveal relative flex w-full flex-col gap-4 rounded-2xl border border-line bg-chrome p-8 text-left max-md:p-6" style="--i: 1">
         <label class={label}>
           Name
           <input name="name" type="text" required maxlength="100" autocomplete="name" class={field} />
@@ -239,7 +346,9 @@ const toggle =
         </div>
         <!-- Where this person came from, filled by Measure.astro; empty without JavaScript. -->
         {landingFields.map((name) => <input type="hidden" name={name} />)}
-        <button type="submit" class={`${primary} w-full cursor-pointer justify-center border-0`}>Join Now</button>
+        <button type="submit" class="inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-[10px] border-0 bg-accent px-5.5 font-medium text-on-accent"
+          >Join the waitlist</button
+        >
         <p class="m-0 text-center text-[13px] text-fg3">
           Kept only for this, never shared. <a href="/privacy#waitlist" class="text-fg3 underline underline-offset-[3px] hover:text-fg">Privacy</a>
         </p>
@@ -247,21 +356,42 @@ const toggle =
     </div>
   </section>
 
-  <section class="px-6 py-35">
-    <div class="relative mx-auto max-w-290 overflow-hidden rounded-[20px] border border-line bg-chrome px-8 py-18 text-center">
+  <!-- 08 · Questions: the quietest heading, only to read. -->
+  <section id="questions" class={section}>
+    <div class="mx-auto max-w-205 px-6">
+      <h2 class="m-0 text-center text-[22px] font-semibold tracking-[-0.01em]">Questions</h2>
+      <div class="mt-9 flex flex-col gap-2.5">
+        {
+          FAQ.map(({ question, answer }, i) => (
+            <details class="reveal group rounded-[14px] border border-line bg-chrome" style={`--i: ${Math.min(i, 4)}`}>
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4.5 [&::-webkit-details-marker]:hidden">
+                <h3 class="m-0 text-base font-medium text-fg">{question}</h3>
+                <span aria-hidden="true" class="text-xl leading-none text-fg3 transition-transform duration-300 group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p class="m-0 px-5 pb-5 text-[15px] leading-relaxed text-fg3">{answer}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 · The last call: the promise again, and the way to get it. -->
+  <section class={`${section} relative overflow-hidden text-center`}>
+    <div class={`${wrap} relative`}>
       <div
         aria-hidden="true"
-        class="absolute -bottom-55 left-1/2 h-90 w-190 -translate-x-1/2 opacity-[0.28] blur-[30px]"
+        class="pointer-events-none absolute bottom-0 left-1/2 h-90 w-200 -translate-x-1/2 opacity-[0.22] blur-[40px]"
         style="background: radial-gradient(closest-side, var(--glow), transparent);"
       >
       </div>
-      <div class="relative flex flex-col items-center gap-5">
-        <h2 class="m-0 text-[clamp(36px,5vw,56px)] font-semibold leading-[1.02] tracking-[-0.04em]">Open your data in seconds.</h2>
-        <p class="m-0 text-lg text-fg2">Open source under AGPL-3.0. No telemetry.</p>
-        <div class="flex flex-wrap justify-center gap-3">
-          <a href={DOWNLOAD} class={primary}>Download for Windows</a>
-          <a href={REPOSITORY} class={secondary}>Read the source</a>
-        </div>
+      <h2 class={`${h2} relative text-[clamp(44px,6.6vw,84px)]`}>Open your data <span class="text-ember">in seconds.</span></h2>
+      <p class={`${lede} relative mt-4`}>Open source under AGPL-3.0. No account, no telemetry.</p>
+      <div class="relative mt-8 flex flex-wrap items-center justify-center gap-3.5">
+        <GetKemable height={56} />
+        <a href={REPOSITORY} class={secondary}>Read the source</a>
       </div>
     </div>
   </section>
