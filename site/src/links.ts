@@ -8,7 +8,8 @@ export const RELEASES = `${REPOSITORY}/releases/latest`;
  * Download points to GitHub's installer instead. Deploy the site with it only once the listing
  * is live, or Download leads to a page the Store does not show yet.
  */
-export const STORE_ID: string = "9P243QCM9PZC";
+// Set back to "9P243QCM9PZC" once the listing is live (docs/testing/store.md).
+export const STORE_ID: string = "";
 export const STORE = STORE_ID ? `https://apps.microsoft.com/detail/${STORE_ID}?mode=direct` : "";
 /** Where Download leads: the Store once Kemable is listed there (installed without SmartScreen's warning), else GitHub. */
 export const DOWNLOAD = STORE || RELEASES;
