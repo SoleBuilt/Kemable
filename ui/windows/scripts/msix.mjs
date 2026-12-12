@@ -1,7 +1,8 @@
 // `pnpm msix`: Kemable's package for the Microsoft Store (docs/decisions/0036-microsoft-store.md).
 // Builds the release app with no installer, lays it out with its notices, its icons and
 // msix/AppxManifest.xml (the version from tauri.conf.json, as MAJOR.MINOR.PATCH.0), and packs it
-// with the Windows SDK's makeappx into target/msix/. The package is not signed: the Store signs
+// with the Windows SDK's makeappx into target/msix/, after makepri has indexed the icons' sizes
+// (msix/Assets/, drawn by `pnpm msix:icons`) into resources.pri. The package is not signed: the Store signs
 // what it accepts. `--no-build` packs the app the last build left in target/release. Beside the
 // package goes the text for the listing's "What's new", from docs/releases.
 import { spawnSync } from "node:child_process";
@@ -17,21 +18,23 @@ const version = `${config.version.split("-")[0]}.0`;
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: "inherit", ...options });
   if (result.status !== 0) {
+    // A tool run with its output piped says why only here.
+    if (result.stdout) process.stderr.write(result.stdout);
     console.error(`msix: ${command} failed`);
     process.exit(result.status ?? 1);
   }
 }
 
-/** The newest makeappx.exe of the installed Windows SDKs. */
-function makeappx() {
+/** The newest copy of a Windows SDK tool, makeappx.exe or makepri.exe. */
+function sdk(tool) {
   const bin = "C:\\Program Files (x86)\\Windows Kits\\10\\bin";
   const versions = existsSync(bin) ? readdirSync(bin).filter((name) => /^10\.\d+\.\d+\.\d+$/.test(name)) : [];
   const byVersion = (a, b) => a.split(".").map(Number).reduce((order, part, i) => order || part - Number(b.split(".")[i]), 0);
   for (const sdk of versions.sort(byVersion).reverse()) {
-    const tool = join(bin, sdk, "x64", "makeappx.exe");
-    if (existsSync(tool)) return tool;
+    const path = join(bin, sdk, "x64", tool);
+    if (existsSync(path)) return path;
   }
-  console.error("msix: makeappx.exe not found; install the Windows SDK (winget install Microsoft.WindowsSDK.10.0.26100)");
+  console.error(`msix: ${tool} not found; install the Windows SDK (winget install Microsoft.WindowsSDK.10.0.26100)`);
   process.exit(1);
 }
 
@@ -54,14 +57,23 @@ copyFileSync(exe, join(stage, "kemable-windows.exe"));
 // The files Settings › About opens, where the installer puts them (tauri.conf.json, bundle.resources).
 copyFileSync(join(app, "THIRD-PARTY-NOTICES.md"), join(stage, "THIRD-PARTY-NOTICES.md"));
 copyFileSync(join(root, "LICENSE"), join(stage, "LICENSE.txt"));
-for (const icon of ["StoreLogo.png", "Square44x44Logo.png", "Square150x150Logo.png"]) {
-  copyFileSync(join(app, "src-tauri", "icons", icon), join(stage, "Assets", icon));
+for (const icon of readdirSync(join(app, "msix", "Assets"))) {
+  copyFileSync(join(app, "msix", "Assets", icon), join(stage, "Assets", icon));
 }
 const manifest = readFileSync(join(app, "msix", "AppxManifest.xml"), "utf8").replaceAll("{VERSION}", version);
 writeFileSync(join(stage, "AppxManifest.xml"), manifest);
 
+// resources.pri tells Windows which file is each icon at each scale and size, so a tile or the
+// taskbar picks the one drawn for it instead of scaling one.
+const priconfig = join(out, "priconfig.xml");
+run(sdk("makepri.exe"), ["createconfig", "/cf", priconfig, "/dq", "en-US", "/pv", "10.0.0", "/o"], { stdio: "pipe", encoding: "utf8" });
+// The default config splits each scale into its own .pri for resource packs in a bundle; one .msix
+// keeps them all in resources.pri.
+writeFileSync(priconfig, readFileSync(priconfig, "utf8").replace(/<packaging>[\s\S]*?<\/packaging>\s*/, ""));
+run(sdk("makepri.exe"), ["new", "/pr", stage, "/cf", priconfig, "/mn", join(stage, "AppxManifest.xml"), "/of", join(stage, "resources.pri"), "/o"], { stdio: "pipe", encoding: "utf8" });
+
 const msix = join(out, `Kemable_${version}_x64.msix`);
-run(makeappx(), ["pack", "/o", "/d", stage, "/p", msix]);
+run(sdk("makeappx.exe"), ["pack", "/o", "/d", stage, "/p", msix]);
 console.log(`msix: ${msix}`);
 
 // The listing's "What's new in this version" (Partner Center, Store listings), from the notes the
